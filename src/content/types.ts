@@ -4,6 +4,7 @@ export interface GithubRepo {
     description: string;
     language: string;
     stargazers_count: number;
+    topics?: string[];
     updated_at: string;
 }
 
@@ -18,7 +19,11 @@ export interface Profile {
     linkedin: string;
     resume: string;
     website: string;
+    github: string;
+    newsletterTagline: string;
+    marketThread: string;
     social: {
+        x: string;
         youtube: string;
         instagram: string;
         newsletter: string;
@@ -61,6 +66,10 @@ export interface Project {
     approach: string;
     results: string[];
     techStack: string[];
+    categories?: string[]; // drives the Projects page filters
+    image?: string;       // screenshot served from public/projects/
+    proofPoint?: string;  // one verified result, shown as a badge on the card
+    liveLabel?: string;   // button text when links.live isn't an app (e.g. an X thread)
     links: {
         github: string;
         live: string;
@@ -99,6 +108,7 @@ export interface ContentData {
     articles?: Article[];
     videos?: Video[];
     githubRepos?: GithubRepo[];
+    newsletterPostCount?: number;
 }
 
 export interface Video {

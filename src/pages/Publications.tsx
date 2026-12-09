@@ -1,51 +1,31 @@
-
-import { Section } from '@/components/ui/Section';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Button } from '@/components/ui/Button';
+import { ArrowUpRight, BookOpen } from 'lucide-react';
 import { data } from '@/content/data';
-import { BookOpen, FileText } from 'lucide-react';
-
 import { SEO } from '@/components/layout/SEO';
+import { Container, PageHeader, Reveal } from '@/components/ui/Section';
 
-const Publications = () => {
-    const { publications } = data;
-
-    return (
-        <div className="min-h-screen pt-20">
-            <SEO title="Publications" description="Research papers and publications." />
-            <Section>
-                <div className="container mx-auto px-6 max-w-4xl">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-12">Publications & Research</h1>
-                    <p className="text-slate-400 mb-12">Research contributed to the field of AI and Stock Markets.</p>
-
-                    <div className="grid gap-8">
-                        {publications.map((pub, i) => (
-                            <GlassCard key={i} className="p-8 hover:border-white/20 transition-all">
-                                <div className="flex items-start gap-4">
-                                    <div className="p-3 rounded-lg bg-blue-500/10 text-blue-400 hidden md:block">
-                                        <BookOpen className="w-6 h-6" />
-                                    </div>
-                                    <div className="space-y-4">
-                                        <h2 className="text-2xl font-bold text-gray-900 leading-tight">{pub.title}</h2>
-                                        <p className="text-gray-600 leading-relaxed">{pub.summary}</p>
-
-                                        <div className="flex gap-4 pt-2">
-                                            <a href={pub.link} target="_blank" rel="noreferrer">
-                                                <Button variant="outline" size="sm">
-                                                    Read Paper <FileText className="w-4 h-4 ml-2" />
-                                                </Button>
-                                            </a>
-                                            {/* DOI Link if available, otherwise hide or use same link */}
-                                        </div>
-                                    </div>
-                                </div>
-                            </GlassCard>
-                        ))}
-                    </div>
-                </div>
-            </Section>
-        </div>
-    );
-};
+const Publications = () => (
+    <>
+        <SEO title="Publications" description="Nevin Selby's research on stock price forecasting and trading with deep learning and reinforcement learning." path="#/publications" />
+        <PageHeader label="Publications" title="Publications"
+            intro="Papers on forecasting stock prices and making trading decisions with neural networks." />
+        <Container>
+            <ul className="border-t border-line">
+                {data.publications.map((p, i) => (
+                    <Reveal as="li" key={p.link} delay={i * 0.05} className="border-b border-line">
+                        <a href={p.link} target="_blank" rel="noreferrer" className="group grid grid-cols-[40px_1fr_auto] gap-x-6 py-8 items-baseline">
+                            <span className="label !text-primary">{String(i + 1).padStart(2, '0')}</span>
+                            <span>
+                                <span className="block font-display text-3xl md:text-4xl text-ink leading-tight group-hover:text-primary transition-colors">{p.title}</span>
+                                <span className="block mt-3 text-muted">{p.summary}</span>
+                                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink"><BookOpen className="w-4 h-4" /><span className="link-underline">View on Google Scholar</span></span>
+                            </span>
+                            <ArrowUpRight className="w-5 h-5 text-muted group-hover:text-primary transition-colors" />
+                        </a>
+                    </Reveal>
+                ))}
+            </ul>
+        </Container>
+    </>
+);
 
 export default Publications;

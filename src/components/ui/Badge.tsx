@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from './Button';
 
 interface BadgeProps {
     children: React.ReactNode;
@@ -6,16 +7,12 @@ interface BadgeProps {
     className?: string;
 }
 
-export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', className = '' }) => {
-    const variants = {
-        default: "bg-gray-100 text-gray-700 border border-gray-200",
-        outline: "border border-gray-300 text-gray-500",
-        accent: "bg-blue-50 text-primary border border-blue-100",
-    };
-
-    return (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium backdrop-blur-sm ${variants[variant]} ${className}`}>
-            {children}
-        </span>
-    );
-};
+export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', className = '' }) => (
+    <span className={cn(
+        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border',
+        variant === 'accent' ? 'bg-primary-soft text-primary-ink border-primary/20' : 'bg-white/60 text-ink-2 border-line',
+        className
+    )}>
+        {children}
+    </span>
+);

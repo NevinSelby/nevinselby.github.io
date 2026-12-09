@@ -6,45 +6,32 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
 
-export const buttonVariants = ({
-    variant = 'primary',
-    size = 'md',
-    className = ''
-}: {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'outline',
-    size?: 'sm' | 'md' | 'lg',
-    className?: string
-}) => {
-    return cn(
-        "inline-flex items-center justify-center rounded-full font-medium transition-all focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50 disabled:pointer-events-none active:scale-95",
+type Variant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'ink';
+type Size = 'sm' | 'md' | 'lg';
+
+export const buttonVariants = ({ variant = 'primary', size = 'md', className = '' }: { variant?: Variant; size?: Size; className?: string }) =>
+    cn(
+        'group/btn inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-all duration-300 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none',
         {
-            'bg-primary text-white hover:shadow-lg hover:shadow-primary/30 border border-transparent': variant === 'primary',
-            'bg-white text-secondary border border-gray-200 hover:bg-gray-50 hover:border-gray-300 shadow-sm': variant === 'secondary',
-            'bg-transparent text-secondary hover:bg-gray-100': variant === 'ghost',
-            'bg-transparent border border-gray-300 text-secondary hover:border-primary hover:text-primary': variant === 'outline',
+            'bg-primary text-white hover:bg-primary-ink hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-10px_rgba(36,87,245,0.6)]': variant === 'primary',
+            'bg-ink text-paper hover:bg-ink-2 hover:-translate-y-0.5': variant === 'ink',
+            'bg-white/60 text-ink border border-line hover:border-ink/40 hover:bg-white': variant === 'secondary' || variant === 'outline',
+            'text-ink hover:bg-ink/5': variant === 'ghost',
             'h-9 px-4 text-sm': size === 'sm',
-            'h-12 px-6 text-base': size === 'md',
-            'h-14 px-8 text-lg': size === 'lg',
+            'h-11 px-5 text-[15px]': size === 'md',
+            'h-12 px-6 text-base': size === 'lg',
         },
         className
     );
-};
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'outline';
-    size?: 'sm' | 'md' | 'lg';
+    variant?: Variant;
+    size?: Size;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-    ({ className, variant = 'primary', size = 'md', ...props }, ref) => {
-        return (
-            <button
-                ref={ref}
-                className={buttonVariants({ variant, size, className })}
-                {...props}
-            />
-        );
-    }
+    ({ className, variant = 'primary', size = 'md', ...props }, ref) => (
+        <button ref={ref} className={buttonVariants({ variant, size, className })} {...props} />
+    )
 );
-
-Button.displayName = "Button";
+Button.displayName = 'Button';

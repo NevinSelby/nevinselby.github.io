@@ -1,70 +1,67 @@
 import { Link } from 'react-router-dom';
-import { Section } from '@/components/ui/Section';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { data } from '@/content/data';
-import { Calendar, MapPin, Building2 } from 'lucide-react';
-
 import { SEO } from '@/components/layout/SEO';
+import { Container, PageHeader, Reveal } from '@/components/ui/Section';
 
 const Experience = () => {
-    const { experience } = data;
-
+    const { experience, education } = data;
+    const certifications = data.certifications || [];
     return (
-        <div className="min-h-screen pt-20">
-            <SEO title="Experience" description="Professional experience timeline in AI and Data Science." />
-            <Section>
-                <div className="container mx-auto px-6 max-w-4xl">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-12">Professional Experience</h1>
+        <>
+            <SEO title="Experience" description="Nevin Selby's experience: AI Engineer at Zion Cloud Solutions, Data Scientist at Wisconsin School of Business, AI Research Assistant at UW–Madison." path="#/experience" />
+            <PageHeader label="Experience" title="Experience"
+                intro="AI engineering in Chicago now; data science and research at UW–Madison before that." />
+            <Container>
+                <ol className="relative border-l border-line ml-2 md:ml-[150px]">
+                    {experience.map((role, i) => (
+                        <Reveal as="li" key={role.slug} delay={i * 0.05} className="relative pl-8 md:pl-12 pb-16 last:pb-4">
+                            <span className={`absolute -left-[5px] top-3 w-2.5 h-2.5 rounded-full ${i === 0 ? 'bg-ink' : 'bg-ink/25'}`} />
+                            <p className="label md:absolute md:-left-[150px] md:w-[120px] md:top-2 md:text-right mb-2">{role.period}</p>
+                            <Link to={`/experience/${role.slug}`} className="group block">
+                                <h2 className="font-display text-4xl md:text-5xl text-ink group-hover:text-primary transition-colors">{role.role}</h2>
+                                <p className="mt-1 text-lg text-ink-2">{role.company}</p>
+                                {role.location && <p className="mt-1 text-sm text-muted flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{role.location}</p>}
+                                <ul className="mt-5 space-y-2 max-w-3xl">
+                                    {role.description.slice(0, 4).map(h => (
+                                        <li key={h} className="flex gap-3 text-ink-2 leading-relaxed"><span className="mt-[0.7rem] w-1 h-1 rounded-full bg-ink/40 shrink-0" />{h}</li>
+                                    ))}
+                                </ul>
+                                <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink"><span className="link-underline">More about this role</span><ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" /></span>
+                            </Link>
+                        </Reveal>
+                    ))}
+                </ol>
 
-                    <div className="relative space-y-12">
-                        {/* Vertical Line */}
-                        <div className="absolute left-4 md:left-8 top-4 bottom-4 w-px bg-gradient-to-b from-primary/20 to-transparent md:block hidden" />
-
-                        {experience.map((role, index) => (
-                            <div key={index} className="relative pl-0 md:pl-20">
-                                {/* Timeline Dot */}
-                                <div className="absolute left-6 top-6 w-4 h-4 rounded-full bg-white border-4 border-primary shadow-sm md:block hidden transform -translate-x-1/2" />
-
-                                <Link to={`/experience/${role.slug}`} className="block">
-                                    <GlassCard className="p-8 relative group hover:border-primary/30 transition-colors cursor-pointer">
-                                        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
-                                            <div>
-                                                <h3 className="text-2xl font-bold text-gray-900 group-hover:text-primary transition-colors">{role.role}</h3>
-                                                <div className="flex items-center gap-2 text-gray-500 mt-1">
-                                                    <Building2 className="w-4 h-4" />
-                                                    <span className="font-medium">{role.company}</span>
-                                                </div>
-                                            </div>
-                                            <div className="text-right flex flex-col items-start md:items-end gap-1">
-                                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-sm font-mono text-primary">
-                                                    <Calendar className="w-3 h-3" /> {role.period}
-                                                </div>
-                                                <div className="flex items-center gap-1 text-xs text-gray-400">
-                                                    <MapPin className="w-3 h-3" /> {role.location}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <ul className="space-y-3 mb-6">
-                                            {role.highlights.slice(0, 3).map((highlight, i) => (
-                                                <li key={i} className="flex items-start gap-3 text-gray-600">
-                                                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0" />
-                                                    <span className="leading-relaxed">{highlight}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-
-                                        <div className="text-primary font-medium text-sm flex items-center opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0 duration-300">
-                                            Read Full Role Details &rarr;
-                                        </div>
-                                    </GlassCard>
-                                </Link>
-                            </div>
-                        ))}
-                    </div>
+                <div className="mt-20 grid md:grid-cols-2 gap-6">
+                    <Reveal className="border-t border-line pt-6">
+                        <p className="label mb-6">Education</p>
+                        <ul className="space-y-6">
+                            {education.map(ed => (
+                                <li key={ed.school}>
+                                    <p className="font-display text-3xl text-ink">{ed.degree}</p>
+                                    <p className="text-ink-2">{ed.school}</p>
+                                    <p className="label mt-1">{ed.period}{ed.highlights?.length ? ` · ${ed.highlights.join(' · ')}` : ''}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    </Reveal>
+                    {certifications.length > 0 && (
+                        <Reveal delay={0.08} className="border-t border-line pt-6">
+                            <p className="label mb-6">Certifications</p>
+                            <ul className="space-y-6">
+                                {certifications.map(c => (
+                                    <li key={c.name}>
+                                        <p className="font-display text-3xl text-ink">{c.name}</p>
+                                        <p className="text-ink-2">{c.issuer}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Reveal>
+                    )}
                 </div>
-            </Section>
-        </div>
+            </Container>
+        </>
     );
 };
 

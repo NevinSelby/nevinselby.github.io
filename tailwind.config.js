@@ -1,36 +1,35 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        primary: "#4285F4", // Google Blue
-        secondary: "#5F6368", // Google Gray
-        surface: "#FFFFFF", // White
-        accent: "#EA4335", // Google Red
-        success: "#34A853", // Google Green
-        warning: "#FBBC05", // Google Yellow
+        // Warm paper + ink neutrals, one blue accent.
+        paper: { DEFAULT: "#FAF8F4", 2: "#F3F0E9", 3: "#EAE5DA" },
+        ink: { DEFAULT: "#15171C", 2: "#3A3D44" },
+        muted: "#5C6068",
+        line: "rgba(21, 23, 28, 0.12)",
+        primary: { DEFAULT: "#2457F5", ink: "#1A3FB8", soft: "#E8EEFE" },
+        secondary: "#3A3D44",
+        // Kept for pages that still reference them.
+        success: "#1F8A4C",
+        warning: "#B7791F",
+        accent: "#2457F5",
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        mono: ['Fira Code', 'monospace'],
+        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        sans: ['Geist', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
+      },
+      letterSpacing: { label: "0.14em" },
+      transitionTimingFunction: { out: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      keyframes: {
+        blink: { "0%, 100%": { opacity: "1" }, "50%": { opacity: "0" } },
+        pulseDot: { "0%": { boxShadow: "0 0 0 0 rgba(31,138,76,0.45)" }, "100%": { boxShadow: "0 0 0 8px rgba(31,138,76,0)" } },
       },
       animation: {
-        'fade-in': 'fadeIn 0.5s ease-out',
-        'slide-up': 'slideUp 0.5s ease-out',
-      },
-      keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        slideUp: {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
+        blink: "blink 1s step-end infinite",
+        "pulse-dot": "pulseDot 1.8s ease-out infinite",
       },
     },
   },

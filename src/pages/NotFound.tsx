@@ -1,20 +1,12 @@
-
 import { Link } from 'react-router-dom';
-import { Section } from '@/components/ui/Section';
-import { Button } from '@/components/ui/Button';
+import { ArrowLeft } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/Section';
 
-const NotFound = () => {
-    return (
-        <div className="min-h-screen pt-20 flex items-center justify-center">
-            <Section className="text-center">
-                <h1 className="text-6xl font-bold text-white mb-4">404</h1>
-                <p className="text-xl text-slate-400 mb-8">Page not found.</p>
-                <Link to="/">
-                    <Button>Return Home</Button>
-                </Link>
-            </Section>
-        </div>
-    );
-};
+const NotFound = () => (
+    <PageHeader label="404" title="Page not found" intro="This link doesn't go anywhere. Try the home page or the projects instead.">
+        <Link to="/" className={buttonVariants({})}><ArrowLeft className="w-4 h-4" /> Back home</Link>
+    </PageHeader>
+);
 
 export default NotFound;

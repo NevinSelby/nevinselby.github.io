@@ -1,161 +1,179 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useChat } from '@/hooks/useChat';
-import { MessageCircle, X, Send, Sparkles, ChevronRight, Mic } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUp, ArrowUpRight, MessageCircle, X } from 'lucide-react';
+import { answer, STARTER_QUESTIONS, type Reply } from '@/lib/assistant';
+import { EASE } from '../ui/motion';
+import { OPEN_ASSISTANT } from '@/lib/events';
+
+type Message = { id: number; from: 'user' | 'bot'; text: string; reply?: Reply };
+
+
+let nextId = 1;
+const welcome: Message = {
+    id: 0, from: 'bot', text: '',
+    reply: { text: "I can answer questions about Nevin's work, projects, Plus100 and IterAI, using what's on this site.", suggestions: STARTER_QUESTIONS },
+};
 
 export const ChatWidget = () => {
-    const { messages, isOpen, setIsOpen, isTyping, isListening, voiceTranscript, startListening, handleSend, handleAction } = useChat();
+    const [open, setOpen] = useState(false);
+    const [messages, setMessages] = useState<Message[]>([welcome]);
     const [input, setInput] = useState('');
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const [typing, setTyping] = useState(false);
+    const listRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
 
-    // Sync input with voice transcript when listening
-    useEffect(() => {
-        if (isListening && voiceTranscript) {
-            setInput(voiceTranscript);
-        }
-    }, [voiceTranscript, isListening]);
-
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages, isOpen, isTyping]);
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!input.trim() || isTyping) return;
-        handleSend(input);
+    const ask = (question: string) => {
+        const q = question.trim();
+        if (!q || typing) return;
+        setMessages(m => [...m, { id: nextId++, from: 'user', text: q }]);
         setInput('');
+        setTyping(true);
+        // A short pause so the reply reads as a reply, not an instant swap.
+        setTimeout(() => {
+            setMessages(m => [...m, { id: nextId++, from: 'bot', text: '', reply: answer(q) }]);
+            setTyping(false);
+        }, 450 + Math.random() * 300);
     };
+
+    useEffect(() => {
+        const onOpen = (e: Event) => {
+            setOpen(true);
+            const q = (e as CustomEvent<string | undefined>).detail;
+            if (q) ask(q);
+        };
+        window.addEventListener(OPEN_ASSISTANT, onOpen);
+        return () => window.removeEventListener(OPEN_ASSISTANT, onOpen);
+    });
+
+    useEffect(() => {
+        if (open) setTimeout(() => inputRef.current?.focus(), 250);
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [open]);
+
+    useEffect(() => {
+        listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+    }, [messages, typing]);
 
     return (
-        <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+        <>
             <AnimatePresence>
-                {isOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 20, scale: 0.95 }}
-                        className="mb-4 w-[350px] md:w-[400px] h-[500px] bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden ring-1 ring-black/5"
+                {!open && (
+                    <motion.button
+                        key="launcher"
+                        initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.9 }}
+                        transition={{ duration: 0.4, ease: EASE, delay: 0.6 }}
+                        onClick={() => setOpen(true)}
+                        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[35] flex items-center gap-2 rounded-full bg-ink text-paper p-2.5 sm:pl-3 sm:pr-4 h-12 shadow-[0_12px_40px_-12px_rgba(21,23,28,0.55)] hover:-translate-y-0.5 transition-transform"
+                        aria-label="Ask about Nevin"
                     >
-                        {/* Header */}
-                        <div className="p-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 shadow-sm">
-                                    <Sparkles className="w-4 h-4 text-primary" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-gray-900 text-sm">Nevin's AI Assistant</h3>
-                                    <p className="text-xs text-gray-500 flex items-center gap-1">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse"></span>
-                                        Online
-                                    </p>
-                                </div>
+                        <span className="relative flex w-7 h-7 items-center justify-center rounded-full bg-primary">
+                            <MessageCircle className="w-4 h-4" />
+                        </span>
+                        <span className="hidden sm:inline text-sm font-medium">Ask about Nevin</span>
+                    </motion.button>
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {open && (
+                    <motion.div
+                        key="panel"
+                        role="dialog" aria-label="Ask about Nevin"
+                        initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.97 }}
+                        transition={{ duration: 0.35, ease: EASE }}
+                        className="fixed z-[58] bottom-0 right-0 sm:bottom-5 sm:right-5 w-full sm:w-[400px] h-[85dvh] sm:h-[600px] sm:max-h-[calc(100dvh-40px)] flex flex-col bg-paper border border-line sm:rounded-2xl rounded-t-2xl shadow-[0_30px_80px_-20px_rgba(21,23,28,0.35)] overflow-hidden origin-bottom-right"
+                    >
+                        <div className="flex items-center gap-3 px-4 h-16 border-b border-line bg-white/60">
+                            <img src="nevin.jpg" alt="" className="w-9 h-9 rounded-full object-cover" />
+                            <div className="flex-1 min-w-0">
+                                <p className="font-medium text-ink leading-tight">Ask about Nevin</p>
+                                <p className="text-xs text-muted">Answers come from this site</p>
                             </div>
-                            <button
-                                onClick={() => setIsOpen(false)}
-                                className="p-1.5 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
+                            <button onClick={() => setOpen(false)} className="p-2 -mr-2 text-muted hover:text-ink" aria-label="Close assistant"><X className="w-5 h-5" /></button>
                         </div>
 
-                        {/* Messages */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-gray-200 bg-white">
-                            {messages.map((msg) => (
-                                <div
-                                    key={msg.id}
-                                    className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                                >
-                                    <div className={`max-w-[85%] rounded-2xl p-3.5 text-sm shadow-sm leading-relaxed ${msg.sender === 'user'
-                                        ? 'bg-primary text-white rounded-br-none'
-                                        : 'bg-gray-100 text-gray-800 rounded-bl-none border border-gray-200'
-                                        }`}>
-                                        <p>{msg.text}</p>
-                                        {msg.action && (
-                                            <button
-                                                onClick={() => handleAction(msg.action!.path)}
-                                                className="mt-3 flex items-center gap-1 text-xs font-bold uppercase tracking-wider bg-white hover:bg-gray-50 text-primary border border-primary/20 px-3 py-2 rounded-lg transition-colors w-full justify-center shadow-sm"
-                                            >
-                                                {msg.action.label} <ChevronRight className="w-3 h-3" />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-
-                            {/* Thinking Indicator */}
-                            {isTyping && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    className="flex justify-start"
-                                >
-                                    <div className="bg-gray-100 border border-gray-200 rounded-2xl rounded-bl-none p-3.5 shadow-sm">
-                                        <div className="flex gap-1.5">
-                                            {[0, 1, 2].map((i) => (
-                                                <motion.div
-                                                    key={i}
-                                                    animate={{ opacity: [0.3, 1, 0.3] }}
-                                                    transition={{
-                                                        duration: 1,
-                                                        repeat: Infinity,
-                                                        delay: i * 0.2
-                                                    }}
-                                                    className="w-1.5 h-1.5 bg-gray-400 rounded-full"
-                                                />
-                                            ))}
-                                        </div>
-                                    </div>
+                        <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-5 space-y-4" aria-live="polite">
+                            {messages.map(m => m.from === 'user' ? (
+                                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
+                                    <p className="max-w-[85%] rounded-2xl rounded-br-md bg-ink text-paper px-4 py-2.5 text-[15px]">{m.text}</p>
                                 </motion.div>
+                            ) : (
+                                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="max-w-[92%]">
+                                    <BotReply reply={m.reply!} onAsk={ask} onNavigate={() => setOpen(false)} />
+                                </motion.div>
+                            ))}
+                            {typing && (
+                                <div className="flex gap-1 px-4 py-3 w-fit rounded-2xl rounded-bl-md bg-white border border-line" aria-label="Typing">
+                                    {[0, 1, 2].map(i => (
+                                        <motion.span key={i} className="w-1.5 h-1.5 rounded-full bg-muted"
+                                            animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
+                                    ))}
+                                </div>
                             )}
-                            <div ref={messagesEndRef} />
                         </div>
 
-                        {/* Input */}
-                        <form onSubmit={handleSubmit} className="p-4 border-t border-gray-100 bg-gray-50/30">
-                            <div className="relative flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={startListening}
-                                    className={`p-2 rounded-full transition-all ${isListening
-                                        ? 'bg-red-600 text-white animate-pulse shadow-[0_0_15px_rgba(220,38,38,0.5)]'
-                                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                                        }`}
-                                    title={isListening ? "Click to send" : "Voice to text"}
-                                >
-                                    {isListening ? <Send className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                                </button>
+                        <form onSubmit={e => { e.preventDefault(); ask(input); }} className="p-3 border-t border-line bg-white/60">
+                            <div className="flex items-center gap-2 rounded-full border border-line bg-white pl-4 pr-1.5 h-12 focus-within:border-ink/40 transition-colors">
                                 <input
-                                    type="text"
+                                    ref={inputRef}
                                     value={input}
-                                    onChange={(e) => setInput(e.target.value)}
-                                    placeholder={isListening ? "Listening... click icon to send" : "Ask anything..."}
-                                    className="flex-1 bg-white border border-gray-200 rounded-full pl-5 pr-12 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm"
+                                    onChange={e => setInput(e.target.value)}
+                                    placeholder="Ask anything about Nevin…"
+                                    className="flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted/70 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                                    aria-label="Your question"
                                 />
-                                <button
-                                    type="submit"
-                                    disabled={!input.trim() || isListening}
-                                    className="absolute right-2 p-2 bg-primary text-white rounded-full disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-all shadow-md active:scale-95"
-                                >
-                                    <Send className="w-4 h-4" />
+                                <button type="submit" disabled={!input.trim() || typing} aria-label="Send"
+                                    className="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-30 transition-opacity">
+                                    <ArrowUp className="w-4 h-4" />
                                 </button>
                             </div>
                         </form>
                     </motion.div>
                 )}
             </AnimatePresence>
-
-            <Button
-                size="lg"
-                onClick={() => setIsOpen(!isOpen)}
-                className="rounded-full w-14 h-14 p-0 shadow-xl shadow-primary/30 border border-white/20 hover:scale-105 transition-transform bg-primary text-white"
-            >
-                {isOpen ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
-            </Button>
-        </div>
+        </>
     );
 };
+
+const BotReply = ({ reply, onAsk, onNavigate }: { reply: Reply; onAsk: (q: string) => void; onNavigate: () => void }) => (
+    <div className="space-y-2.5">
+        <div className="rounded-2xl rounded-bl-md bg-white border border-line px-4 py-3 text-[15px] leading-relaxed text-ink-2">
+            <p>{reply.text}</p>
+            {reply.bullets && reply.bullets.length > 0 && (
+                <ul className="mt-2 space-y-1.5">
+                    {reply.bullets.map((b, i) => (
+                        <li key={i} className="flex gap-2"><span className="mt-2.5 w-1 h-1 rounded-full bg-primary shrink-0" /><span>{b}</span></li>
+                    ))}
+                </ul>
+            )}
+        </div>
+        {reply.links && reply.links.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+                {reply.links.map(l => {
+                    const cls = 'group flex items-center justify-between gap-3 rounded-xl border border-line bg-white/70 px-3 py-2 text-sm text-ink hover:border-primary/40 hover:text-primary transition-colors';
+                    return l.to ? (
+                        <Link key={l.label} to={l.to} onClick={onNavigate} className={cls}>
+                            <span className="line-clamp-1">{l.label}</span><ArrowUpRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </Link>
+                    ) : (
+                        <a key={l.label} href={l.href} target={l.href?.startsWith('mailto') ? undefined : '_blank'} rel="noreferrer" className={cls}>
+                            <span className="line-clamp-1">{l.label}</span><ArrowUpRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </a>
+                    );
+                })}
+            </div>
+        )}
+        {reply.suggestions && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+                {reply.suggestions.map(s => (
+                    <button key={s} onClick={() => onAsk(s)} className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink-2 hover:border-ink/40 hover:text-ink transition-colors">
+                        {s}
+                    </button>
+                ))}
+            </div>
+        )}
+    </div>
+);

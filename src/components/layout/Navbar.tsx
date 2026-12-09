@@ -1,94 +1,102 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
-import { Button } from '../ui/Button';
-import logo from '@/assets/logo.png';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { buttonVariants } from '../ui/Button';
+import { EASE } from '../ui/motion';
+import { SocialLinks } from '../ui/SocialLinks';
+
+const navLinks = [
+    { name: 'About', path: '/about' },
+    { name: 'Projects', path: '/projects' },
+    { name: 'Experience', path: '/experience' },
+    { name: 'Writing', path: '/newsletter' },
+    { name: 'Media', path: '/media' },
+    { name: 'Publications', path: '/publications' },
+];
 
 export const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const location = useLocation();
+    // Close the mobile menu whenever the route changes (link tap, back button).
+    const [lastPath, setLastPath] = useState(location.pathname);
+    if (lastPath !== location.pathname) {
+        setLastPath(location.pathname);
+        setIsOpen(false);
+    }
+    const { scrollYProgress } = useScroll();
+    const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
 
     useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 20);
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
+        const onScroll = () => setScrolled(window.scrollY > 12);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
-    const navLinks = [
-        { name: 'Home', path: '/' },
-        { name: 'About', path: '/about' },
-        { name: 'Experience', path: '/experience' },
-        { name: 'Projects', path: '/projects' },
-        { name: 'Publications', path: '/publications' },
-        { name: 'Newsletter', path: '/newsletter' },
-        { name: 'Media', path: '/media' },
-    ];
+    useEffect(() => {
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+    }, [isOpen]);
 
     return (
-        <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled || isOpen ? 'bg-white/90 backdrop-blur-lg border-b border-gray-200 py-3 shadow-sm' : 'bg-transparent py-5'
-            }`}>
-            <div className="container mx-auto px-6 flex items-center justify-between">
-
-                <Link to="/" className="flex items-center gap-2 group z-50 relative">
-                    <img
-                        src={logo}
-                        alt="Logo"
-                        className="w-10 h-10 object-contain rounded-lg group-hover:scale-105 transition-transform"
-                    />
-                    <span className={`text-xl font-bold tracking-tight transition-colors ${scrolled || isOpen ? 'text-gray-900' : 'text-gray-900'}`}>
-                        Nevin<span className="text-primary">.Selby</span>
-                    </span>
-                </Link>
-
-                {/* Desktop Nav */}
-                <div className="hidden md:flex items-center gap-1">
-                    {navLinks.map((link) => (
-                        <Link key={link.name} to={link.path}>
-                            <div className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${location.pathname === link.path
-                                ? 'bg-blue-50 text-primary'
-                                : 'text-gray-600 hover:text-primary hover:bg-gray-50'
-                                }`}>
-                                {link.name}
-                            </div>
-                        </Link>
-                    ))}
-                    <div className="ml-4 pl-4 border-l border-gray-200">
-                        <Link to="/contact">
-                            <Button size="sm">Lets Talk</Button>
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Mobile Toggle */}
-                <button
-                    className="md:hidden z-50 relative p-2 text-gray-600"
-                    onClick={() => setIsOpen(!isOpen)}
-                >
-                    {isOpen ? <X /> : <Menu />}
-                </button>
-
-                {/* Mobile Menu */}
-                <div className={`fixed inset-0 bg-white z-40 flex flex-col items-center justify-center space-y-8 transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : 'translate-x-full'
-                    } md:hidden`}>
-                    {navLinks.map((link) => (
-                        <Link
-                            key={link.name}
-                            to={link.path}
-                            onClick={() => setIsOpen(false)}
-                            className="text-2xl font-bold text-gray-800 hover:text-primary"
-                        >
-                            {link.name}
-                        </Link>
-                    ))}
-                    <Link to="/contact" onClick={() => setIsOpen(false)}>
-                        <Button size="lg" className="w-48">Lets Talk</Button>
+        <>
+            <motion.div aria-hidden className="fixed top-0 left-0 right-0 h-[2px] bg-primary origin-left z-[60]" style={{ scaleX: progress }} />
+            <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ease-out ${isOpen ? 'bg-paper border-b border-transparent' : scrolled ? 'bg-paper/80 backdrop-blur-md border-b border-line' : 'border-b border-transparent'}`}>
+                <div className="mx-auto max-w-6xl px-5 sm:px-8 h-16 md:h-[72px] flex items-center justify-between">
+                    <Link to="/" className="flex items-center gap-3 group relative z-[55]" aria-label="Nevin Selby, home">
+                        <img src="nevin.jpg" alt="" className="w-9 h-9 rounded-full object-cover ring-1 ring-line transition-transform duration-500 ease-out group-hover:rotate-[-8deg] group-hover:scale-105" />
+                        <span className="font-medium tracking-tight text-ink">Nevin Selby</span>
                     </Link>
-                </div>
 
-            </div>
-        </nav>
+                    <div className="hidden lg:flex items-center gap-1">
+                        {navLinks.map(link => (
+                            <NavLink key={link.path} to={link.path} className="relative px-3.5 py-2 text-[15px] text-ink-2 hover:text-ink transition-colors">
+                                {({ isActive }) => (
+                                    <>
+                                        {link.name}
+                                        {isActive && <motion.span layoutId="nav-underline" className="absolute left-3.5 right-3.5 -bottom-0.5 h-px bg-ink" transition={{ duration: 0.5, ease: EASE }} />}
+                                    </>
+                                )}
+                            </NavLink>
+                        ))}
+                        <Link to="/contact" className={buttonVariants({ variant: 'ink', size: 'sm', className: 'ml-4' })}>Contact</Link>
+                    </div>
+
+                    <button
+                        className="lg:hidden relative z-[55] -mr-2 p-2 text-ink"
+                        aria-label={isOpen ? 'Close menu' : 'Open menu'}
+                        aria-expanded={isOpen}
+                        onClick={() => setIsOpen(o => !o)}
+                    >
+                        {isOpen ? <X /> : <Menu />}
+                    </button>
+                </div>
+            </nav>
+
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        className="fixed inset-0 z-40 bg-paper lg:hidden flex flex-col pt-24 pb-10 px-6 overflow-y-auto"
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
+                    >
+                        <motion.ul initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } } }} className="flex-1">
+                            {[{ name: 'Home', path: '/' }, ...navLinks, { name: 'Contact', path: '/contact' }].map((link, i) => (
+                                <motion.li key={link.path} variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } }}>
+                                    <Link to={link.path} onClick={() => setIsOpen(false)} className="flex items-baseline gap-4 py-3 border-b border-line">
+                                        <span className="label w-6">{String(i).padStart(2, '0')}</span>
+                                        <span className={`font-display text-4xl ${location.pathname === link.path ? 'text-primary' : 'text-ink'}`}>{link.name}</span>
+                                    </Link>
+                                </motion.li>
+                            ))}
+                        </motion.ul>
+                        <div className="pt-8 flex items-center justify-between">
+                            <SocialLinks />
+                            <a href="https://iterai.beehiiv.com/" target="_blank" rel="noreferrer" className="label flex items-center gap-1">IterAI <ArrowUpRight className="w-3 h-3" /></a>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </>
     );
 };

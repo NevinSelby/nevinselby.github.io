@@ -1,211 +1,280 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Section } from '@/components/ui/Section';
-import { buttonVariants } from '@/components/ui/Button';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Badge } from '@/components/ui/Badge';
-import { ArrowRight, Download, Github, Linkedin, Terminal, MapPin } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, ArrowUpRight, ChevronDown, Play } from 'lucide-react';
 import { data } from '@/content/data';
 import { SEO } from '@/components/layout/SEO';
-import KnowledgeCanvas from '@/components/KnowledgeCanvas';
+import { buttonVariants, cn } from '@/components/ui/Button';
+import { Container, Reveal, SectionHeader } from '@/components/ui/Section';
+import { EASE, fadeUp, stagger } from '@/components/ui/motion';
+import { SocialLinks } from '@/components/ui/SocialLinks';
+import { ProjectCard, ProjectImage } from '@/components/ProjectCard';
 
-const Home = () => {
-    const { profile, experience, projects } = data;
-    const leadExperience = experience?.[0];
-    const featuredProjects = projects?.slice(0, 2) || [];
+const { profile, experience, education, projects } = data;
+const articles = data.articles || [];
+const videos = data.videos || [];
+const certifications = data.certifications || [];
+const papers = [...new Map(data.publications.map(p => [p.title.toLowerCase(), p])).values()];
+const plus100 = projects.find(p => p.slug === 'plus100');
+const otherProjects = projects.filter(p => p.slug !== 'plus100');
 
-    return (
-        <div className="min-h-screen">
-            <SEO
-                title="AI & Cloud Engineer"
-                description="Portfolio of Nevin John Selby, an AI & Cloud Engineer specializing in ML infrastructure, runtime optimization, and large-scale model deployment."
-            />
+const writing = articles.slice(0, 5);
 
-            {/* Hero Section */}
-            <Section className="pt-32 pb-20 md:pt-48 md:pb-32">
-                <div className="container mx-auto px-6 max-w-5xl text-center">
+/* ---------------------------------- Hero ---------------------------------- */
 
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-primary text-sm font-medium mb-8 border border-blue-100 animate-pulse hover:animate-none transition-all">
-                        <Terminal className="w-4 h-4" />
-                        <span>System-Level AI Engineering</span>
-                    </div>
+const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href} target="_blank" rel="noreferrer" className="text-ink underline decoration-ink/25 underline-offset-[5px] hover:decoration-primary hover:text-primary transition-colors">{children}</a>
+);
 
-                    <h1 className="text-6xl md:text-8xl font-bold tracking-tight text-gray-900 mb-6 font-sans">
-                        {profile.name}
-                    </h1>
-
-                    <p className="text-2xl md:text-3xl text-gray-500 font-light mb-8">
-                        {profile.title}
+const Hero = () => (
+    <section className="pt-28 md:pt-36 pb-16 md:pb-20">
+        <Container className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-end">
+            <motion.div className="lg:col-span-7" initial="hidden" animate="show" variants={stagger(0.08)}>
+                <motion.p variants={fadeUp} className="label mb-8">AI Engineer · {profile.location}</motion.p>
+                <motion.h1 variants={fadeUp} className="font-display text-[clamp(3.6rem,10vw,8.5rem)] leading-[0.88] tracking-[-0.02em] text-ink">
+                    Nevin John <br />Selby
+                </motion.h1>
+                <motion.div variants={fadeUp} className="mt-10 max-w-xl space-y-4 text-lg md:text-xl text-ink-2 leading-relaxed">
+                    <p className="text-ink">I build apps for problems that annoy me.</p>
+                    <p>
+                        By day I'm an AI engineer at Zion Cloud Solutions, working on Vertex AI pipelines and Gemini tools.
+                        The rest of the time I run <A href="https://plus100.onrender.com">Plus100</A>, a football prediction site,
+                        test trading strategies to see if I can <Link to="/projects/beating-the-market" className="text-ink underline decoration-ink/25 underline-offset-[5px] hover:decoration-primary hover:text-primary transition-colors">beat the stock market</Link>,
+                        and write <A href={profile.social.newsletter}>IterAI</A>.
                     </p>
+                </motion.div>
 
-                    <p className="text-xl text-gray-600 leading-relaxed max-w-2xl mx-auto mb-10">
-                        {profile.oneLiner}
-                    </p>
+                <motion.div variants={fadeUp} className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+                    <Link to="/projects" className={buttonVariants({ size: 'lg' })}>
+                        See my work <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
+                    </Link>
+                    <a href={profile.resume} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1 text-ink font-medium">
+                        <span className="link-underline">Resume</span> <ArrowUpRight className="w-4 h-4" />
+                    </a>
+                    <SocialLinks iconClassName="w-5 h-5" />
+                </motion.div>
+            </motion.div>
 
-                    <div className="flex flex-wrap items-center justify-center gap-4 mb-12">
-                        <Link to="/projects" className={buttonVariants({ size: 'lg' })}>
-                            View Work
-                            <ArrowRight className="w-4 h-4 ml-2" />
-                        </Link>
+            <motion.figure
+                className="lg:col-span-5 mx-auto w-full max-w-[400px]"
+                initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}
+            >
+                <img src="nevin.jpg" alt="Nevin John Selby" className="w-full aspect-[4/5] object-cover rounded-lg" fetchPriority="high" />
+                <figcaption className="mt-4 border-t border-line pt-4 text-[15px] text-ink-2 leading-snug">
+                    <span className="label block mb-1.5">Latest</span>
+                    I tested 150+ trading strategies to see if I could beat the stock market. Two held up.{' '}
+                    <a href={profile.marketThread} target="_blank" rel="noreferrer" className="text-ink font-medium link-underline whitespace-nowrap">Read the thread ↗</a>
+                </figcaption>
+            </motion.figure>
+        </Container>
+    </section>
+);
 
-                        <Link to="/contact" className={buttonVariants({ variant: 'secondary', size: 'lg' })}>
-                            Contact Me
-                        </Link>
+/* --------------------------------- Work ----------------------------------- */
 
-                        <a
-                            href={profile.resume}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={buttonVariants({ variant: 'outline', size: 'lg' })}
-                        >
-                            Resume <Download className="w-4 h-4 ml-2" />
-                        </a>
-                    </div>
+const Work = () => (
+    <section className="py-20 md:py-24 bg-white/50 border-y border-line">
+        <Container>
+            <Reveal><SectionHeader title="Things I've built" action={{ label: 'All projects', to: '/projects' }} /></Reveal>
 
-                    <div className="flex items-center justify-center gap-6">
-                        <a href={profile.linkedin} target="_blank" rel="noreferrer" className="text-gray-400 hover:text-primary transition-colors">
-                            <Linkedin className="w-7 h-7" />
-                        </a>
-                        <a href="https://github.com/nevinselby" target="_blank" rel="noreferrer" className="text-gray-400 hover:text-black transition-colors">
-                            <Github className="w-7 h-7" />
-                        </a>
-                        <div className="flex items-center gap-2 text-gray-500">
-                            <MapPin className="w-5 h-5" /> {profile.location}
+            {plus100 && (
+                <Reveal className="group grid lg:grid-cols-12 gap-8 lg:gap-12 items-center mb-20">
+                    <a href={plus100.links.live} target="_blank" rel="noreferrer" className="lg:col-span-7 block">
+                        <ProjectImage project={plus100} className="aspect-[16/10] rounded-xl border border-line shadow-[0_30px_60px_-30px_rgba(21,23,28,0.35)]" />
+                    </a>
+                    <div className="lg:col-span-5">
+                        <p className="label">Football predictions</p>
+                        <h3 className="mt-4 font-sans font-semibold tracking-tight text-6xl md:text-7xl text-ink leading-none">Plus100</h3>
+                        <p className="mt-5 text-lg text-ink-2 leading-relaxed">{plus100.description}</p>
+                        {plus100.proofPoint && <p className="mt-4 text-ink-2">{plus100.proofPoint}.</p>}
+                        <div className="mt-8 flex flex-wrap gap-3">
+                            <a href={plus100.links.live} target="_blank" rel="noreferrer" className={buttonVariants({})}>Open Plus100 <ArrowUpRight className="w-4 h-4" /></a>
+                            <a href={profile.social.instagram} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary' })}>Picks on Instagram</a>
                         </div>
                     </div>
-                </div>
-            </Section>
+                </Reveal>
+            )}
 
-            {/* Tech Stack Marquee (Static Grid for cleanliness) */}
-            <Section className="py-12 border-y border-gray-100 bg-white/50">
-                <div className="container mx-auto px-6">
-                    <p className="text-center text-sm font-semibold text-gray-400 uppercase tracking-widest mb-8">
-                        Powering Intelligent Systems With
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-8 md:gap-16 opacity-70 grayscale hover:grayscale-0 transition-all duration-500">
-                        {/* Icons/Text for stack */}
-                        {['Python', 'TensorFlow', 'PyTorch', 'Kubernetes', 'AWS', 'GCP', 'Docker', 'React'].map((tech) => (
-                            <span key={tech} className="text-xl md:text-2xl font-bold text-gray-400 hover:text-primary cursor-default">{tech}</span>
-                        ))}
-                    </div>
-                </div>
-            </Section>
+            <div className="grid md:grid-cols-2 gap-10 md:gap-12">
+                {otherProjects.slice(0, 2).map((p, i) => (
+                    <Reveal key={p.slug} delay={i * 0.1}><ProjectCard project={p} /></Reveal>
+                ))}
+            </div>
+        </Container>
+    </section>
+);
 
-            {/* Featured Experience */}
-            <Section className="bg-gray-50 py-24">
-                <div className="container mx-auto px-6">
-                    <div className="flex items-center justify-between mb-12">
-                        <h2 className="text-3xl font-bold text-gray-900">Latest Experience</h2>
-                        <Link to="/experience" className={buttonVariants({ variant: 'ghost' }) + " text-primary"}>
-                            View Full Timeline <ArrowRight className="w-4 h-4 ml-1" />
-                        </Link>
-                    </div>
+/* ------------------------------- Experience ------------------------------- */
 
-                    <Link to={`/experience/${leadExperience.slug}`}>
-                        <GlassCard hoverEffect className="group border-0 shadow-lg bg-white cursor-pointer">
-                            <div className="grid md:grid-cols-[200px_1fr] gap-8 p-6">
-                                <div className="text-gray-500 font-mono text-sm border-r border-gray-100 pr-8 pt-1">
-                                    {leadExperience.period}
-                                </div>
-                                <div>
-                                    <h3 className="text-2xl font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">
-                                        {leadExperience.company}
-                                    </h3>
-                                    <p className="text-lg text-gray-600 mb-4">{leadExperience.role}</p>
-
-                                    <div className="space-y-3 mb-6">
-                                        {leadExperience.highlights.slice(0, 3).map((highlight, i) => (
-                                            <div key={i} className="flex items-start gap-3 text-gray-600">
-                                                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/70 flex-shrink-0" />
-                                                <span>{highlight}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <span className="text-sm font-medium text-primary flex items-center mt-4 opacity-0 group-hover:opacity-100 transition-opacity -translate-x-2 group-hover:translate-x-0 transform duration-300">
-                                        Read Role Details <ArrowRight className="w-4 h-4 ml-1" />
+const ExperienceSection = () => {
+    const [open, setOpen] = useState(0);
+    return (
+        <section className="py-20 md:py-24">
+            <Container>
+                <Reveal><SectionHeader title="Where I've worked" action={{ label: 'Full timeline', to: '/experience' }} /></Reveal>
+                <div className="grid lg:grid-cols-[1fr_320px] gap-12">
+                    <ul className="border-t border-line">
+                        {experience.map((role, i) => (
+                            <Reveal as="li" key={role.slug} delay={i * 0.06} className="border-b border-line">
+                                <button onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i}
+                                    className="w-full grid grid-cols-[1fr_auto] sm:grid-cols-[140px_1fr_auto] gap-x-6 gap-y-1 items-baseline py-6 text-left group">
+                                    <span className="label sm:pt-1 col-span-2 sm:col-span-1">{role.period}</span>
+                                    <span>
+                                        <span className="block font-display text-2xl md:text-3xl text-ink group-hover:text-primary transition-colors">{role.role}</span>
+                                        <span className="block text-muted mt-0.5">{role.company}</span>
                                     </span>
-                                </div>
+                                    <ChevronDown className={cn('w-5 h-5 text-muted transition-transform duration-300', open === i && 'rotate-180')} />
+                                </button>
+                                <AnimatePresence initial={false}>
+                                    {open === i && (
+                                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4, ease: EASE }} className="overflow-hidden">
+                                            <div className="sm:pl-[164px] pb-7">
+                                                <ul className="space-y-2">
+                                                    {role.description.slice(0, 3).map(h => (
+                                                        <li key={h} className="flex gap-3 text-ink-2 leading-relaxed"><span className="mt-[0.7rem] w-1 h-1 rounded-full bg-ink/40 shrink-0" />{h}</li>
+                                                    ))}
+                                                </ul>
+                                                <Link to={`/experience/${role.slug}`} className="group mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink"><span className="link-underline">More about this role</span><ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" /></Link>
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </Reveal>
+                        ))}
+                    </ul>
+
+                    <Reveal delay={0.1} className="space-y-10 text-[15px]">
+                        {certifications.length > 0 && (
+                            <div>
+                                <p className="label mb-3">Google Cloud certifications</p>
+                                <ul className="border-t border-line">
+                                    {certifications.map(c => <li key={c.name} className="py-2.5 border-b border-line text-ink">{c.name.replace(/^Google Cloud (Certified )?/, '')}</li>)}
+                                </ul>
                             </div>
-                        </GlassCard>
-                    </Link>
+                        )}
+                        <div>
+                            <p className="label mb-3">Education</p>
+                            <ul className="border-t border-line">
+                                {education.map(ed => (
+                                    <li key={ed.school} className="py-2.5 border-b border-line">
+                                        <p className="text-ink">{ed.degree}</p>
+                                        <p className="text-muted">{ed.school.replace('University of Wisconsin - Madison', 'UW–Madison')}, {ed.period.slice(-4)}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </Reveal>
                 </div>
-            </Section>
-
-            {/* Featured Projects */}
-            <Section className="py-24">
-                <div className="container mx-auto px-6">
-                    <div className="flex items-center justify-between mb-12">
-                        <h2 className="text-3xl font-bold text-gray-900">Featured Projects</h2>
-                        <Link to="/projects" className={buttonVariants({ variant: 'ghost' }) + " text-primary"}>
-                            View All Projects <ArrowRight className="w-4 h-4 ml-1" />
-                        </Link>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-8">
-                        {featuredProjects.map((project) => (
-                            <GlassCard key={project.slug} hoverEffect className="flex flex-col h-full bg-white border-gray-100 shadow-sm hover:shadow-xl">
-                                <div className="flex-1">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <h3 className="text-2xl font-bold text-gray-900">{project.title}</h3>
-                                        {project.links?.github && (
-                                            <a href={project.links.github} target="_blank" rel="noreferrer" className="text-gray-400 hover:text-black">
-                                                <Github className="w-5 h-5" />
-                                            </a>
-                                        )}
-                                    </div>
-                                    <p className="text-lg text-primary font-medium mb-3">{project.subtitle}</p>
-                                    <p className="text-gray-600 mb-6 line-clamp-3">{project.description}</p>
-
-                                    <div className="flex flex-wrap gap-2 mb-6">
-                                        {project.techStack.slice(0, 4).map(tech => (
-                                            <Badge key={tech} className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-100">{tech}</Badge>
-                                        ))}
-                                    </div>
-                                </div>
-                                <Link to={`/projects/${project.slug}`} className={buttonVariants({ variant: 'secondary', className: "w-full" })}>
-                                    View Case Study
-                                </Link>
-                            </GlassCard>
-                        ))}
-                    </div>
-                </div>
-            </Section>
-
-            {/* Knowledge Canvas */}
-            <KnowledgeCanvas />
-
-            {/* Latest Articles */}
-            <Section className="py-24 bg-gray-50 border-t border-gray-200">
-                <div className="container mx-auto px-6 max-w-5xl">
-                    <div className="text-center mb-12">
-                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Latest Writing</h2>
-                        <p className="text-gray-600">Thoughts on the convergence of Finance and AI Engineering.</p>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-6">
-                        {(data.articles || []).slice(0, 3).map((article, i) => (
-                            <a key={i} href={article.link} target="_blank" rel="noreferrer" className="block group">
-                                <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all h-full hover:border-primary/30">
-                                    <div className="text-xs font-mono text-gray-400 mb-3">{article.date}</div>
-                                    <h3 className="font-bold text-lg text-gray-900 mb-2 group-hover:text-primary transition-colors">{article.title}</h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        {article.tags.map(tag => (
-                                            <span key={tag} className="inline-block bg-gray-50 text-gray-500 text-xs px-2 py-1 rounded-md">{tag}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                            </a>
-                        ))}
-                    </div>
-
-                    <div className="mt-12 text-center">
-                        <Link to="/newsletter" className={buttonVariants({ variant: 'outline' })}>
-                            Read All Articles <ArrowRight className="w-4 h-4 ml-2" />
-                        </Link>
-                    </div>
-                </div>
-            </Section>
-        </div>
+            </Container>
+        </section>
     );
 };
+
+/* -------------------------------- Writing --------------------------------- */
+
+const Writing = () => (
+    <section className="py-20 md:py-24 bg-paper-2/60 border-y border-line">
+        <Container className="grid lg:grid-cols-12 gap-12">
+            <Reveal className="lg:col-span-4">
+                <div className="lg:sticky lg:top-28">
+                    <p className="label">My newsletter</p>
+                    <h2 className="mt-5 font-display text-7xl md:text-8xl text-ink leading-none">IterAI</h2>
+                    <p className="mt-5 text-lg text-ink-2 leading-relaxed">{profile.newsletterTagline}. {data.newsletterPostCount || articles.length} posts so far, mostly on AI and cloud, some on money.</p>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                        <a href={profile.social.newsletter} target="_blank" rel="noopener noreferrer" className={buttonVariants({})}>Subscribe <ArrowUpRight className="w-4 h-4" /></a>
+                        <Link to="/newsletter" className={buttonVariants({ variant: 'secondary' })}>Browse all</Link>
+                    </div>
+                </div>
+            </Reveal>
+
+            <ul className="lg:col-span-8 border-t border-line">
+                {writing.map((a, i) => (
+                    <Reveal as="li" key={a.link} delay={i * 0.05} className="border-b border-line">
+                        <a href={a.link} target="_blank" rel="noreferrer" className="group grid sm:grid-cols-[110px_1fr_auto] gap-x-6 gap-y-2 py-6 items-baseline">
+                            <time className="label">{a.date}</time>
+                            <span>
+                                <span className="block text-xl md:text-2xl font-medium tracking-tight leading-snug text-ink group-hover:text-primary transition-colors">{a.title}</span>
+                                <span className="block mt-2 text-muted leading-relaxed line-clamp-2">{a.summary}</span>
+                            </span>
+                            <span className="hidden sm:flex items-center gap-3">
+                                {a.tags.slice(0, 1).map(t => <span key={t} className="label">{t}</span>)}
+                                <ArrowUpRight className="w-5 h-5 text-muted transition-all duration-300 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            </span>
+                        </a>
+                    </Reveal>
+                ))}
+            </ul>
+        </Container>
+    </section>
+);
+
+/* ---------------------------- Off the clock ------------------------------- */
+
+const OffTheClock = () => (
+    <section className="py-20 md:py-24 overflow-hidden">
+        <Container>
+            <Reveal><SectionHeader title="Off the clock" action={{ label: 'All media', to: '/media' }}
+                intro={<>Travel vlogs on <A href={profile.social.youtube}>YouTube</A>, football picks on <A href={profile.social.instagram}>Instagram</A>, and the occasional thread on <A href={profile.social.x}>X</A>.</>} /></Reveal>
+        </Container>
+
+        {videos.length > 0 && (
+            <Reveal>
+                <div className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 sm:px-8 xl:px-[calc((100vw_-_72rem)/2_+_2rem)] pb-4">
+                    {videos.slice(0, 6).map(v => (
+                        <a key={v.link} href={v.link} target="_blank" rel="noreferrer" className="group snap-start shrink-0 w-[280px] md:w-[340px]">
+                            <div className="relative aspect-video rounded-xl overflow-hidden border border-line bg-paper-2">
+                                <img src={v.thumbnail} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+                                <span className="absolute inset-0 flex items-center justify-center">
+                                    <span className="w-12 h-12 rounded-full bg-paper/90 backdrop-blur flex items-center justify-center text-ink scale-90 group-hover:scale-100 transition-transform duration-300"><Play className="w-5 h-5 fill-current ml-0.5" /></span>
+                                </span>
+                            </div>
+                            <p className="mt-3 font-medium text-ink line-clamp-2 group-hover:text-primary transition-colors">{v.title}</p>
+                            <p className="label mt-1">{v.date}</p>
+                        </a>
+                    ))}
+                </div>
+            </Reveal>
+        )}
+    </section>
+);
+
+/* -------------------------------- Research -------------------------------- */
+
+const Research = () => (
+    <section className="pb-8 md:pb-12">
+        <Container>
+            <Reveal><SectionHeader title="Research" intro="Papers on forecasting stock prices and trading with reinforcement learning." action={{ label: 'All publications', to: '/publications' }} /></Reveal>
+            <ul className="border-t border-line">
+                {papers.map(p => (
+                    <Reveal as="li" key={p.title} className="border-b border-line">
+                        <a href={p.link} target="_blank" rel="noreferrer" className="group flex items-baseline gap-6 py-5">
+                            <span className="flex-1">
+                                <span className="block text-lg md:text-xl text-ink group-hover:text-primary transition-colors leading-snug">{p.title}</span>
+                                <span className="block text-sm text-muted mt-1">{p.summary}</span>
+                            </span>
+                            <ArrowUpRight className="w-4 h-4 shrink-0 text-muted group-hover:text-primary transition-colors" />
+                        </a>
+                    </Reveal>
+                ))}
+            </ul>
+
+        </Container>
+    </section>
+);
+
+const Home = () => (
+    <>
+        <SEO
+            title="AI Engineer in Chicago"
+            description="Nevin John Selby is an AI Engineer in Chicago who builds apps for problems that annoy him: ML infrastructure, Plus100 football predictions, testing 150+ trading strategies against the stock market, and the IterAI newsletter."
+        />
+        <Hero />
+        <Work />
+        <ExperienceSection />
+        <Writing />
+        <OffTheClock />
+        <Research />
+    </>
+);
 
 export default Home;

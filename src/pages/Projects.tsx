@@ -1,183 +1,111 @@
-import { useState, useMemo } from 'react';
-import { Section } from '@/components/ui/Section';
-import { GlassCard } from '@/components/ui/GlassCard';
-import { Badge } from '@/components/ui/Badge';
-import { buttonVariants } from '@/components/ui/Button';
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUpRight, Github, Search, Star, X } from 'lucide-react';
 import { data } from '@/content/data';
-import type { GithubRepo } from '@/content/types';
-import { Search, Github, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
-
+import { CATEGORIES } from '@/content/categories';
+import { curatedRepos as repos } from '@/content/repos';
 import { SEO } from '@/components/layout/SEO';
+import { Container, PageHeader } from '@/components/ui/Section';
+import { EASE } from '@/components/ui/motion';
+import { ProjectCard } from '@/components/ProjectCard';
+import { cn } from '@/components/ui/Button';
+
+const featured = data.projects;
+
+const matches = (text: string, q: string) => text.toLowerCase().includes(q.toLowerCase());
 
 const Projects = () => {
-    const projects = data.projects || [];
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('All');
 
-    // Simplified categories for filter chips if needed, or just use tech stack
-    const filters = ['All', 'Python', 'MLOps', 'Cloud', 'Optimization'];
+    // Only offer filters that actually match something, with live counts.
+    const chips = useMemo(() => {
+        const count = (c: string) =>
+            featured.filter(p => p.categories?.includes(c)).length + repos.filter(r => r.categories.includes(c)).length;
+        return [{ name: 'All', n: featured.length + repos.length }, ...CATEGORIES.map(c => ({ name: c, n: count(c) })).filter(c => c.n > 0)];
+    }, []);
 
-    const filteredProjects = useMemo(() => {
-        return projects.filter(project => {
-            const matchesSearch = project.title.toLowerCase().includes(search.toLowerCase()) ||
-                project.description.toLowerCase().includes(search.toLowerCase());
-            const matchesFilter = filter === 'All' ||
-                project.techStack.some(t => t.toLowerCase().includes(filter.toLowerCase())) ||
-                (filter === 'Cloud' && (project.techStack.includes('AWS') || project.techStack.includes('GCP'))) ||
-                (filter === 'MLOps' && (project.techStack.includes('Docker') || project.techStack.includes('MLflow')));
-
-            return matchesSearch && matchesFilter;
-        });
-    }, [projects, search, filter]);
-
-    const [viewMode, setViewMode] = useState<'featured' | 'all'>('featured');
-    const { githubRepos } = data;
+    const shownFeatured = featured.filter(p =>
+        (filter === 'All' || p.categories?.includes(filter)) &&
+        (!search || matches(`${p.title} ${p.subtitle} ${p.description} ${p.techStack.join(' ')}`, search)));
+    const shownRepos = repos.filter(r =>
+        (filter === 'All' || r.categories.includes(filter)) &&
+        (!search || matches(`${r.title} ${r.name} ${r.description} ${r.language}`, search)));
 
     return (
-        <div className="min-h-screen pt-20">
-            <SEO title="Projects" description="Showcase of AI and Engineering projects." />
-            <Section>
-                <div className="container mx-auto px-6">
-                    <div className="max-w-4xl mx-auto mb-12 text-center">
-                        <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                            {viewMode === 'featured' ? 'Featured Projects' : 'All GitHub Projects'}
-                        </h1>
-                        <p className="text-gray-500 mb-8">Exploring the intersection of AI, Infrastructure, and Reliability.</p>
+        <>
+            <SEO title="Projects" description="Apps Nevin Selby built: Plus100 football predictions, a 150-strategy stock market backtest, AutoML-ify, an MLOps weather service, and open-source work on GitHub." path="#/projects" />
+            <PageHeader label="Projects" title="Projects"
+                intro="Football predictions, stock market backtests, ML pipelines, and smaller experiments from GitHub." />
 
-                        <div className="flex justify-center gap-4">
-                            <button
-                                onClick={() => setViewMode('featured')}
-                                className={`px-6 py-2 rounded-full font-medium transition-all ${viewMode === 'featured'
-                                    ? 'bg-gray-900 text-white shadow-lg'
-                                    : 'bg-white text-gray-600 hover:bg-gray-50'
-                                    }`}
-                            >
-                                Featured
+            <Container>
+                <div className="sticky top-16 md:top-[72px] z-30 -mx-5 px-5 sm:-mx-8 sm:px-8 py-4 bg-paper/85 backdrop-blur-md border-y border-line flex flex-col md:flex-row gap-4 md:items-center">
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar flex-1 md:flex-wrap md:overflow-visible" role="tablist" aria-label="Filter projects">
+                        {chips.map(c => (
+                            <button key={c.name} role="tab" aria-selected={filter === c.name} onClick={() => setFilter(c.name)}
+                                className={cn('relative shrink-0 rounded-full px-4 h-9 text-sm font-medium transition-colors',
+                                    filter === c.name ? 'text-paper' : 'text-ink-2 hover:text-ink border border-line bg-white/60')}>
+                                {filter === c.name && <motion.span layoutId="chip-bg" className="absolute inset-0 rounded-full bg-ink" transition={{ duration: 0.4, ease: EASE }} />}
+                                <span className="relative">{c.name} <span className={cn('ml-1 tabular-nums', filter === c.name ? 'text-paper/60' : 'text-muted')}>{c.n}</span></span>
                             </button>
-                            <button
-                                onClick={() => setViewMode('all')}
-                                className={`px-6 py-2 rounded-full font-medium transition-all ${viewMode === 'all'
-                                    ? 'bg-gray-900 text-white shadow-lg'
-                                    : 'bg-white text-gray-600 hover:bg-gray-50'
-                                    }`}
-                            >
-                                View All (GitHub)
-                            </button>
-                        </div>
+                        ))}
                     </div>
+                    <label className="relative md:w-64 shrink-0">
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+                        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search projects"
+                            className="w-full h-9 rounded-full border border-line bg-white/70 pl-10 pr-9 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink/40" />
+                        {search && <button onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink"><X className="w-4 h-4" /></button>}
+                    </label>
+                </div>
 
-                    {viewMode === 'featured' ? (
-                        <>
-                            {/* Search & Filter */}
-                            <div className="max-w-4xl mx-auto mb-12 space-y-6">
-                                <div className="relative">
-                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                                    <input
-                                        type="text"
-                                        placeholder="Search projects..."
-                                        value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                        className="w-full bg-white border border-gray-200 rounded-xl py-3 pl-12 pr-4 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all shadow-sm"
-                                    />
-                                </div>
+                <section className="pt-12">
+                    <h2 className="label mb-8">Featured · {shownFeatured.length}</h2>
+                    <motion.div layout className="grid md:grid-cols-2 gap-x-10 gap-y-14">
+                        <AnimatePresence mode="popLayout">
+                            {shownFeatured.map(p => (
+                                <motion.div key={p.slug} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.35, ease: EASE }}>
+                                    <ProjectCard project={p} />
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
+                    </motion.div>
+                    {shownFeatured.length === 0 && <p className="text-muted">No featured project matches. The GitHub list below may have one.</p>}
+                </section>
 
-                                <div className="flex flex-wrap gap-2 justify-center">
-                                    {filters.map(f => (
-                                        <button
-                                            key={f}
-                                            onClick={() => setFilter(f)}
-                                            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${filter === f
-                                                ? 'bg-primary text-white shadow-md shadow-primary/30'
-                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
-                                                }`}
-                                        >
-                                            {f}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Featured Grid */}
-                            <div className="grid md:grid-cols-2 gap-8">
-                                {filteredProjects.map((project) => (
-                                    <GlassCard key={project.slug} hoverEffect className="flex flex-col h-full">
-                                        <div className="flex-1">
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div>
-                                                    <h3 className="text-2xl font-bold text-gray-900 mb-1">{project.title}</h3>
-                                                    <p className="text-sm text-primary font-medium">{project.subtitle}</p>
-                                                </div>
-                                            </div>
-
-                                            <p className="text-gray-600 mb-6 line-clamp-3">{project.description}</p>
-
-                                            <div className="flex flex-wrap gap-2 mb-6">
-                                                {project.techStack.slice(0, 5).map(tech => (
-                                                    <Badge key={tech} className="bg-blue-50 text-blue-700 border-blue-100">{tech}</Badge>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-4 mt-auto">
-                                            <Link to={`/projects/${project.slug}`} className={buttonVariants({ className: "w-full group" })}>
-                                                Details <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                                            </Link>
-                                            {project.links?.github && (
-                                                <a href={project.links.github} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'secondary', className: "w-full" })}>
-                                                    GitHub <Github className="w-4 h-4 ml-2" />
+                <section className="pt-20 md:pt-28">
+                    <div className="flex items-baseline justify-between gap-4 mb-6">
+                        <h2 className="label">More on GitHub · {shownRepos.length}</h2>
+                        <a href={data.profile.github} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1.5 text-sm font-medium text-ink"><Github className="w-4 h-4" /><span className="link-underline">github.com/nevinselby</span></a>
+                    </div>
+                    <motion.ul layout className="border-t border-line">
+                        <AnimatePresence initial={false}>
+                            {shownRepos.map(r => (
+                                <motion.li key={r.html_url} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="border-b border-line">
+                                    {/* The title link stretches over the whole row; the live-demo link sits above it. */}
+                                    <div className="group relative grid grid-cols-[1fr_auto] md:grid-cols-[1.2fr_1.6fr_auto] gap-x-6 gap-y-1 py-5 items-baseline">
+                                        <a href={r.html_url} target="_blank" rel="noreferrer" className="row-start-1 col-start-1 font-medium text-ink group-hover:text-primary transition-colors after:absolute after:inset-0">{r.title}</a>
+                                        <ArrowUpRight className="row-start-1 col-start-2 md:col-start-3 justify-self-end w-4 h-4 text-muted group-hover:text-primary transition-colors" />
+                                        {r.description && <span className="col-span-2 md:col-span-1 md:row-start-1 md:col-start-2 text-sm text-muted line-clamp-2">{r.description}</span>}
+                                        <span className="col-span-2 md:col-span-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                            {r.language && <span className="label">{r.language}</span>}
+                                            {r.categories.filter(c => c !== 'Python' && c !== 'Web').map(c => <span key={c} className="label !text-primary">{c}</span>)}
+                                            {r.stargazers_count > 0 && <span className="label flex items-center gap-1"><Star className="w-3 h-3" />{r.stargazers_count}</span>}
+                                            <span className="label">Updated {r.updated_at}</span>
+                                            {r.live && (
+                                                <a href={r.live} target="_blank" rel="noreferrer" className="relative z-10 label !text-ink inline-flex items-center gap-1 hover:!text-primary">
+                                                    Live demo <ArrowUpRight className="w-3 h-3" />
                                                 </a>
                                             )}
-                                        </div>
-
-                                    </GlassCard>
-                                ))}
-                            </div>
-
-                            {filteredProjects.length === 0 && (
-                                <div className="text-center py-20 text-slate-500">
-                                    No projects found matching your criteria.
-                                </div>
-                            )}
-                        </>
-                    ) : (
-                        /* GitHub All Projects Grid */
-                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {(githubRepos || []).filter((r: GithubRepo) => !r.description?.includes('portfolio')).map((repo: GithubRepo) => (
-                                <GlassCard key={repo.html_url} hoverEffect className="flex flex-col h-full p-6">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <h3 className="font-bold text-gray-900 truncate pr-2" title={repo.name}>{repo.name}</h3>
-                                        <div className="flex items-center text-xs text-gray-400 whitespace-nowrap">
-                                            <span>★ {repo.stargazers_count}</span>
-                                        </div>
-                                    </div>
-                                    <p className="text-sm text-gray-600 mb-4 line-clamp-3 flex-1">{repo.description || 'No description provided.'}</p>
-
-                                    <div className="flex justify-between items-center mt-auto pt-4 border-t border-gray-100">
-                                        <span className="text-xs font-medium px-2 py-1 bg-gray-100 rounded-md text-gray-600">
-                                            {repo.language || 'Code'}
                                         </span>
-                                        <a
-                                            href={repo.html_url}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="text-sm font-medium text-gray-900 hover:text-primary flex items-center gap-1"
-                                        >
-                                            View <Github className="w-3 h-3" />
-                                        </a>
                                     </div>
-                                </GlassCard>
+                                </motion.li>
                             ))}
-                            {(!githubRepos || githubRepos.length === 0) && (
-                                <div className="col-span-full text-center py-12 text-gray-500">
-                                    Loading repositories or none found. Try running `npm run sync`.
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </Section>
-        </div>
+                        </AnimatePresence>
+                    </motion.ul>
+                    {shownRepos.length === 0 && <p className="py-10 text-muted">Nothing here for this filter.</p>}
+                </section>
+            </Container>
+        </>
     );
 };
 

@@ -1,82 +1,51 @@
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { Section } from '@/components/ui/Section';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { ArrowLeft, ArrowRight, Calendar, MapPin } from 'lucide-react';
 import { data } from '@/content/data';
 import { SEO } from '@/components/layout/SEO';
-import { ArrowLeft, Building2, MapPin, Calendar, Terminal } from 'lucide-react';
+import { Container, PageHeader, Reveal } from '@/components/ui/Section';
 
 const ExperienceDetail = () => {
     const { slug } = useParams();
-    const experience = data.experience.find(e => e.slug === slug);
-
-    if (!experience) {
-        return <Navigate to="/experience" replace />;
-    }
+    const index = data.experience.findIndex(e => e.slug === slug);
+    const role = data.experience[index];
+    if (!role) return <Navigate to="/experience" replace />;
+    const next = data.experience[(index + 1) % data.experience.length];
 
     return (
-        <div className="min-h-screen pt-20 pb-20">
-            <SEO
-                title={`${experience.role} at ${experience.company}`}
-                description={`Details about my role as ${experience.role} at ${experience.company}.`}
-            />
-
-            <Section>
-                <div className="container mx-auto px-6 max-w-4xl">
-
-                    <Link to="/experience" className="inline-flex items-center text-gray-500 hover:text-primary mb-8 transition-colors">
-                        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Timeline
-                    </Link>
-
-                    <div className="mb-12">
-                        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">{experience.role}</h1>
-                        <div className="flex flex-col md:flex-row md:items-center gap-4 text-gray-600 mb-6">
-                            <div className="flex items-center gap-2 text-xl font-medium text-primary">
-                                <Building2 className="w-5 h-5" />
-                                {experience.company}
-                            </div>
-                            <div className="hidden md:block w-1.5 h-1.5 rounded-full bg-gray-300" />
-                            <div className="flex items-center gap-2">
-                                <MapPin className="w-4 h-4" />
-                                {experience.location}
-                            </div>
-                            <div className="hidden md:block w-1.5 h-1.5 rounded-full bg-gray-300" />
-                            <div className="flex items-center gap-2">
-                                <Calendar className="w-4 h-4" />
-                                {experience.period}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="grid gap-8">
-                        {/* Narrative Description */}
-                        <div className="prose prose-lg text-gray-600 max-w-none">
-                            <h3 className="text-2xl font-bold text-gray-900 mb-4">The Role</h3>
-                            {experience.description?.map((paragraph, i) => (
-                                <p key={i} className="mb-4 leading-relaxed">
-                                    {paragraph}
-                                </p>
-                            ))}
-                        </div>
-
-                        {/* Key Highlights */}
-                        <GlassCard className="bg-blue-50/50 border-blue-100 p-8">
-                            <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                                <Terminal className="w-5 h-5 text-primary" /> Key Contributions
-                            </h3>
-                            <div className="space-y-4">
-                                {experience.highlights.map((highlight, index) => (
-                                    <div key={index} className="flex items-start gap-3">
-                                        <div className="mt-2 w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
-                                        <p className="text-gray-700">{highlight}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </GlassCard>
-                    </div>
-
+        <>
+            <SEO title={`${role.role} at ${role.company}`} description={role.description[0] || `${role.role} at ${role.company}.`} path={`#/experience/${role.slug}`} />
+            <PageHeader label={role.company} title={role.role}>
+                <div className="flex flex-wrap gap-x-6 gap-y-2 text-muted">
+                    <span className="flex items-center gap-2"><Calendar className="w-4 h-4" />{role.period}</span>
+                    {role.location && <span className="flex items-center gap-2"><MapPin className="w-4 h-4" />{role.location}</span>}
                 </div>
-            </Section>
-        </div>
+            </PageHeader>
+            <Container>
+                <Link to="/experience" className="group inline-flex items-center gap-2 text-sm text-muted hover:text-ink mb-12"><ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" /> Full timeline</Link>
+                <div className="grid lg:grid-cols-[1fr_340px] gap-12 lg:gap-20">
+                    <div className="space-y-6">
+                        <p className="label">The role</p>
+                        {role.description.map((p, i) => (
+                            <Reveal key={i} delay={i * 0.04}><p className={i === 0 ? 'text-2xl text-ink leading-snug' : 'text-lg text-ink-2 leading-relaxed'}>{p}</p></Reveal>
+                        ))}
+                    </div>
+                    <Reveal className="lg:sticky lg:top-28 self-start rounded-xl bg-ink text-paper p-6 md:p-8">
+                        <p className="label !text-paper/50 mb-5">In numbers</p>
+                        <ul className="space-y-4">
+                            {role.highlights.map(h => (
+                                <li key={h} className="flex gap-3 text-paper/90"><span className="mt-2.5 w-1 h-1 rounded-full bg-primary shrink-0" />{h}</li>
+                            ))}
+                        </ul>
+                    </Reveal>
+                </div>
+                {next && next.slug !== role.slug && (
+                    <Link to={`/experience/${next.slug}`} className="group mt-24 flex items-center justify-between gap-6 border-t border-line pt-8">
+                        <span><span className="label">Next role</span><span className="block mt-2 font-display text-4xl md:text-6xl text-ink group-hover:text-primary transition-colors">{next.role}</span><span className="text-muted">{next.company}</span></span>
+                        <ArrowRight className="w-8 h-8 shrink-0 text-muted transition-transform group-hover:translate-x-2 group-hover:text-primary" />
+                    </Link>
+                )}
+            </Container>
+        </>
     );
 };
 

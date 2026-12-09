@@ -13,27 +13,23 @@ const BEEHIIV_URL = 'https://iterai.beehiiv.com/';
 const SCHOLAR_USER_ID = 'h7tbBssAAAAJ'; // Nevin Selby updated
 const OUTPUT_FILE = path.join(__dirname, '../src/content/dynamic.json');
 
-// Tagging Heuristics
+// Tagging Heuristics (whole-word matching, so "detailed" no longer counts as "ai")
 const TAG_RULES = {
-    'AI': ['ai', 'gpt', 'llm', 'agent', 'machine learning', 'neural', 'prompt', 'robot', 'automation'],
-    'Finance': ['finance', 'investing', 'stock', 'market', 'money', 'roth', '401k', 'tax', 'wealth', 'portfolio'],
-    'Cloud': ['cloud', 'aws', 'gcp', 'azure', 'serverless', 'docker', 'kubernetes', 'devops'],
-    'Psychology': ['mind', 'brain', 'learn', 'habit', 'psychology', 'emotion', 'fear'],
-    'Life': ['travel', 'journal', 'life', 'story', 'adventure']
+    'Finance': ['finance', 'financial', 'investing', 'invest', 'stock', 'stocks', 'market', 'money', 'roth', 'ira', '401', 'hsa', 'tax', 'taxes', 'wealth', 'credit', 'f-1', 'visa', 'robinhood'],
+    'AI': ['ai', 'gpt', 'llm', 'llms', 'agent', 'agents', 'agentic', 'machine learning', 'ml', 'mlops', 'neural', 'prompt', 'prompts', 'rag', 'automation'],
+    'Cloud': ['cloud', 'aws', 'gcp', 'google cloud', 'vertex', 'azure', 'serverless', 'docker', 'kubernetes', 'devops', 'apigee'],
+    'Career': ['career', 'interview', 'certification', 'job', 'skills', 'roadmap']
 };
 
 function generateTags(text) {
-    const lower = text.toLowerCase();
-    const tags = new Set();
-
+    const lower = text.toLowerCase().replace(/[\u2010-\u2015]/g, '-');
+    const tags = [];
     for (const [tag, keywords] of Object.entries(TAG_RULES)) {
-        if (keywords.some(k => lower.includes(k))) {
-            tags.add(tag);
-        }
+        const hit = keywords.some(k => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(lower));
+        if (hit) tags.push(tag);
     }
-
-    if (tags.size === 0) tags.add('General');
-    return Array.from(tags).slice(0, 3); // Max 3 tags
+    if (tags.length === 0) tags.push('General');
+    return tags.slice(0, 2);
 }
 
 async function fetchYouTube() {
@@ -53,39 +49,48 @@ async function fetchYouTube() {
     }
 }
 
+// Reads every post from the Beehiiv sitemap, then each post's meta tags for its
+// real title, description and publish date (the homepage only lists 3 posts).
+let newsletterPostCount = 0;
+
 async function fetchBeehiiv() {
-    console.log('Fetching Newsletter via Axios/Cheerio...');
+    console.log('Fetching Newsletter via sitemap...');
+    const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' };
     try {
-        const { data: html } = await axios.get(BEEHIIV_URL, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-            }
-        });
-        const $ = cheerio.load(html);
-        const articles = [];
+        const { data: xml } = await axios.get(`${BEEHIIV_URL}sitemap.xml`, { headers });
+        const allLinks = [...new Set([...xml.matchAll(/<loc>([^<]*\/p\/[^<]*)<\/loc>/g)].map(m => m[1]))];
+        newsletterPostCount = allLinks.length;
+        const links = allLinks.slice(0, 12);
 
-        // Beehiiv layout: Look for links that start with /p/
-        $('a[href^="/p/"]').each((i, el) => {
-            const $el = $(el);
-            const href = $el.attr('href');
-            // Look for title in child headings or nearby
-            const title = $el.find('h2, h3, h4').text().trim() || $el.text().trim();
-            const summary = $el.find('p, div.summary, .post-preview-summary').text().trim() || "";
-
-            // Basic dedupe and filter
-            if (title && href && title.length > 5 && !articles.find(a => a.link.includes(href))) {
-                articles.push({
+        const articles = (await Promise.all(links.map(async link => {
+            try {
+                const { data: html } = await axios.get(link, { headers });
+                const $ = cheerio.load(html);
+                const title = $('meta[property="og:title"]').attr('content')?.trim();
+                let summary = ($('meta[property="og:description"]').attr('content') || '').trim();
+                // Posts without their own subtitle inherit the publication blurb; use the first paragraph instead.
+                if (!summary || summary.startsWith('Iterating through the AI hype')) {
+                    const first = $('#content-blocks p').first().text().trim();
+                    summary = first.length > 220 ? `${first.slice(0, first.lastIndexOf(' ', 217))}...` : first;
+                }
+                const published = $('meta[property="article:published_time"]').attr('content');
+                if (!title || !published) return null;
+                return {
                     title,
-                    link: href.startsWith('http') ? href : `https://iterai.beehiiv.com${href}`,
-                    summary: summary.slice(0, 300),
-                    date: "2026",
-                    tags: generateTags(title + " " + summary)
-                });
+                    link,
+                    summary,
+                    date: new Date(published).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }),
+                    published,
+                    tags: generateTags(`${title} ${summary}`)
+                };
+            } catch (e) {
+                console.warn(`  Skipped ${link}: ${e.message}`);
+                return null;
             }
-        });
+        }))).filter(Boolean).sort((x, y) => y.published.localeCompare(x.published));
 
         console.log(`  Found ${articles.length} articles.`);
-        return articles.slice(0, 10);
+        return articles;
     } catch (e) {
         console.error('Beehiiv Fetch Failed:', e.message);
         return [];
@@ -148,11 +153,14 @@ async function fetchGithubRepos() {
             }
         });
 
-        return data.map(repo => ({
+        // Skip forks and the portfolio's own repos; they aren't Nevin's projects.
+        const skip = /portfolio|^nevinselby(\.github\.io)?$/i;
+        return data.filter(repo => !repo.fork && !skip.test(repo.name)).map(repo => ({
             name: repo.name,
             html_url: repo.html_url,
             description: repo.description || "",
-            language: repo.language || "TypeScript",
+            language: repo.language || "",
+            topics: repo.topics || [],
             stargazers_count: repo.stargazers_count,
             updated_at: new Date(repo.updated_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
         }));
@@ -298,6 +306,7 @@ async function main() {
             lastUpdated: new Date().toISOString(),
             videos,
             articles,
+            newsletterPostCount,
             publications,
             githubRepos,
             experience: resumeData.experience || [],
@@ -315,4 +324,6 @@ async function main() {
     }
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { fetchBeehiiv, fetchGithubRepos, generateTags, getNewsletterPostCount: () => newsletterPostCount };
