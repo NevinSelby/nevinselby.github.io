@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Github } from 'lucide-react';
+import { Github } from 'lucide-react';
+import { ArrowSwap, ImageReveal } from './motion/Reveal';
 import type { Project } from '@/content/types';
 
 export const ProjectImage = ({ project, className = '' }: { project: Project; className?: string }) => (
@@ -22,14 +23,16 @@ export const ProjectCard = ({ project }: { project: Project }) => {
 
     const body = (
         <>
-            <ProjectImage project={project} className="aspect-[16/10] rounded-lg border border-line" />
+            <ImageReveal className="rounded-lg border border-line">
+                <ProjectImage project={project} className="aspect-[16/10]" />
+            </ImageReveal>
             <div className="pt-5 flex-1 flex flex-col">
                 <div className="flex items-baseline justify-between gap-4">
                     {/* Instrument Serif draws 1 like l, so titles with digits (Plus100) use the sans. */}
                 <h3 className={`${/\d/.test(project.title) ? 'font-sans font-semibold tracking-tight text-2xl' : 'font-display text-3xl'} text-ink leading-tight`}>
                         {project.title}
                     </h3>
-                    <ArrowUpRight className="w-5 h-5 shrink-0 text-muted transition-all duration-300 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowSwap diagonal className="w-5 h-5 text-muted group-hover:text-primary transition-colors" />
                 </div>
                 {project.subtitle && <p className="mt-1 text-ink-2">{project.subtitle}</p>}
                 <p className="mt-3 text-muted leading-relaxed line-clamp-2">{project.description}</p>

@@ -8,6 +8,7 @@ import { SEO } from '@/components/layout/SEO';
 import { Container, PageHeader } from '@/components/ui/Section';
 import { EASE } from '@/components/ui/motion';
 import { ProjectCard } from '@/components/ProjectCard';
+import { ArrowSwap } from '@/components/motion/Reveal';
 import { cn } from '@/components/ui/Button';
 
 const featured = data.projects;
@@ -34,12 +35,12 @@ const Projects = () => {
 
     return (
         <>
-            <SEO title="Projects" description="Apps Nevin Selby built: Plus100 football predictions, a 150-strategy stock market backtest, AutoML-ify, an MLOps weather service, and open-source work on GitHub." path="#/projects" />
+            <SEO title="Projects" description="Apps Nevin Selby built: Plus100 sports predictions, a 150-strategy stock market backtest, AutoML-ify, an MLOps weather service, and open-source work on GitHub." path="#/projects" />
             <PageHeader label="Projects" title="Projects"
-                intro="Football predictions, stock market backtests, ML pipelines, and smaller experiments from GitHub." />
+                intro="Sports predictions, stock market backtests, ML pipelines, and smaller experiments from GitHub." />
 
             <Container>
-                <div className="sticky top-16 md:top-[72px] z-30 -mx-5 px-5 sm:-mx-8 sm:px-8 py-4 bg-paper/85 backdrop-blur-md border-y border-line flex flex-col md:flex-row gap-4 md:items-center">
+                <div className="sticky under-nav z-30 -mx-5 px-5 sm:-mx-8 sm:px-8 py-4 bg-paper/85 backdrop-blur-md border-y border-line flex flex-col md:flex-row gap-4 md:items-center">
                     <div className="flex gap-2 overflow-x-auto no-scrollbar flex-1 md:flex-wrap md:overflow-visible" role="tablist" aria-label="Filter projects">
                         {chips.map(c => (
                             <button key={c.name} role="tab" aria-selected={filter === c.name} onClick={() => setFilter(c.name)}
@@ -84,7 +85,7 @@ const Projects = () => {
                                     {/* The title link stretches over the whole row; the live-demo link sits above it. */}
                                     <div className="group relative grid grid-cols-[1fr_auto] md:grid-cols-[1.2fr_1.6fr_auto] gap-x-6 gap-y-1 py-5 items-baseline">
                                         <a href={r.html_url} target="_blank" rel="noreferrer" className="row-start-1 col-start-1 font-medium text-ink group-hover:text-primary transition-colors after:absolute after:inset-0">{r.title}</a>
-                                        <ArrowUpRight className="row-start-1 col-start-2 md:col-start-3 justify-self-end w-4 h-4 text-muted group-hover:text-primary transition-colors" />
+                                        <span className="row-start-1 col-start-2 md:col-start-3 justify-self-end"><ArrowSwap diagonal className="w-4 h-4 text-muted group-hover:text-primary transition-colors" /></span>
                                         {r.description && <span className="col-span-2 md:col-span-1 md:row-start-1 md:col-start-2 text-sm text-muted line-clamp-2">{r.description}</span>}
                                         <span className="col-span-2 md:col-span-3 flex flex-wrap items-center gap-x-4 gap-y-1">
                                             {r.language && <span className="label">{r.language}</span>}

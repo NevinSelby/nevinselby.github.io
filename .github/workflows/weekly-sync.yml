@@ -37,7 +37,9 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
+          # Public URL of the assistant Worker (repo variable). The Gemini key is NOT given to
+          # the build: anything VITE_-prefixed that the code reads ends up in the browser.
+          VITE_ASSISTANT_URL: ${{ vars.ASSISTANT_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

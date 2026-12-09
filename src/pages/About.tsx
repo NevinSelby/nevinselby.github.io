@@ -26,7 +26,7 @@ const About = () => {
                 <aside className="lg:col-span-4">
                     <div className="lg:sticky lg:top-28 space-y-8">
                         <Reveal>
-                            <img src="nevin.jpg" alt="Nevin John Selby" className="w-full max-w-sm aspect-[4/5] object-cover rounded-lg" />
+                            <img src="nevin.jpg" alt="Nevin John Selby" className="w-full max-w-sm aspect-square object-cover rounded-lg" />
                         </Reveal>
                         <Reveal delay={0.1}>
                             <dl className="border-t border-line">

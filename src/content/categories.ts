@@ -8,7 +8,7 @@ const RULES: Record<string, RegExp> = {
     MLOps: /mlops|automl|mlflow|pipeline/i,
     Cloud: /cloud|aws|gcp|azure|docker|kubernetes|serverless/i,
     Data: /scrap\w*|crawl\w*|analysis|etl|dashboard|tracker/i,
-    Sports: /football|soccer|sports?|fantasy|plus100/i,
+    Sports: /football|soccer|basketball|nba|sports?|fantasy|plus100/i,
     Finance: /trad(e|er|ing)|stocks?|market|financ\w*|invest\w*/i,
 };
 

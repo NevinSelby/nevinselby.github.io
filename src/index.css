@@ -3,10 +3,9 @@
 @tailwind utilities;
 
 @layer base {
-  html { scroll-behavior: smooth; }
   body {
     @apply bg-paper text-ink font-sans antialiased;
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "kern", "liga";
   }
   ::selection { @apply bg-primary text-white; }
   :focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-paper; }
@@ -16,8 +15,12 @@
 
 @layer components {
   /* Small uppercase mono label used for eyebrows, dates and section indexes. */
-  .label { @apply font-mono text-[11px] uppercase tracking-label text-muted; }
+  .label { @apply font-mono text-[10.5px] uppercase tracking-label text-muted; }
   .hairline { @apply border-line; }
+  /* Sticks just below the navbar, and slides up to the top when the navbar hides. */
+  .under-nav { top: 64px; transition: top .5s cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (min-width: 768px) { .under-nav { top: 72px; } }
+  html.nav-hidden .under-nav { top: 0; }
   .panel { @apply bg-white/70 border border-line rounded-xl; }
   .link-underline {
     background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
@@ -37,6 +40,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

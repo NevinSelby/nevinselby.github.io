@@ -21,11 +21,11 @@ const staticData = {
     profile: {
         name: "Nevin John Selby",
         title: "AI Engineer in Chicago",
-        oneLiner: "I build apps for problems that annoy me: ML infrastructure, football predictions, and trying to beat the stock market.",
+        oneLiner: "I build apps for problems that annoy me: ML infrastructure, sports predictions, and trying to beat the stock market.",
         bio: [
             "I'm an AI engineer at Zion Cloud Solutions in Chicago, a Google Cloud partner. Most of my week goes into Vertex AI pipelines, Gemini tools and RAG agents that clients run in production.",
             "Before that I did a master's in data science at UW–Madison. While there I worked as a data scientist for the Wisconsin School of Business and Tuck, and as a research assistant building computer vision models for growers. My undergrad was computer science at IIIT, and I've published papers on stock price forecasting and trading.",
-            "Outside work I build apps for problems that annoy me. Plus100 is my football prediction site. Lately I've been testing trading strategies to see if I can beat the stock market, and I write about all of it in IterAI. I also make travel vlogs on YouTube."
+            "Outside work I build apps for problems that annoy me. Plus100 is my sports prediction site: football and basketball so far, with more sports to come. Lately I've been testing trading strategies to see if I can beat the stock market, and I write about all of it in IterAI. I also make travel vlogs on YouTube, and play chess for fun. If you want a game, challenge me on chess.com: I'm NenPassant."
         ],
         location: "Chicago, IL",
         email: "nevinselby2001@gmail.com",
@@ -41,7 +41,8 @@ const staticData = {
             youtube: "https://youtube.com/@NevinSelby",
             instagram: "https://instagram.com/nevinselby",
             newsletter: "https://iterai.beehiiv.com/",
-            calendly: "https://calendly.com/nevinselby2001/30min"
+            calendly: "https://calendly.com/nevinselby2001/30min",
+            chess: "https://www.chess.com/member/NenPassant"
         }
     },
     skills: [
@@ -122,14 +123,15 @@ const staticData = {
         {
             slug: "plus100",
             title: "Plus100",
-            subtitle: "Football predictions and analytics",
+            subtitle: "Sports predictions and analytics",
             period: "",
-            description: "A football predictions and analytics site: calibrated probabilities for any match, the model's odds against the bookmakers, parlay checks, and fantasy expected points. I share the picks as reels on Instagram and X.",
-            problem: "Pick any two teams, clubs or national sides across 33 competitions, and get calibrated probabilities for every major market instead of gut-feel picks.",
-            approach: "Unifies 250k+ historical matches, computes Elo ratings and time-weighted attack and defence strengths, adds an xG layer from 570k shots, and blends them into a Dixon-Coles Poisson score matrix that derives every market. A walk-forward backtest checks it against bookmaker closing odds. Served with FastAPI.",
+            description: "A sports predictions and analytics site, covering football and basketball so far with more sports planned: calibrated probabilities for any game, the model's odds against the bookmakers, parlay checks, and fantasy expected points. I share the picks as reels on Instagram and X.",
+            problem: "Pick any two teams and get calibrated probabilities for every major market instead of gut-feel picks. For football that means clubs and national sides across 33 competitions.",
+            approach: "The football model unifies 250k+ historical matches, computes Elo ratings and time-weighted attack and defence strengths, adds an xG layer from 570k shots, and blends them into a Dixon-Coles Poisson score matrix that derives every market. A walk-forward backtest checks it against bookmaker closing odds. Served with FastAPI.",
             results: [
                 "Aug 30 picks reel went 3 for 3",
-                "Covers 33 competitions and 250k+ historical matches",
+                "Football and basketball today, more sports planned",
+                "Football model: 33 competitions, 250k+ historical matches",
                 "Model odds shown side by side with the bookmakers"
             ],
             techStack: ["Python", "FastAPI", "Dixon-Coles", "Elo ratings", "xG"],

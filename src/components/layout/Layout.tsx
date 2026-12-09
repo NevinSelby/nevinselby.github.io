@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowSwap } from '../motion/Reveal';
+import { Squiggle } from '../motion/Doodles';
 import { Navbar } from './Navbar';
 import { SocialLinks } from '../ui/SocialLinks';
 import { ChatWidget } from '../chat/ChatWidget';
@@ -10,18 +11,19 @@ const elsewhere = [
     { label: 'IterAI newsletter', href: data.profile.social.newsletter },
     { label: 'Plus100', href: 'https://plus100.onrender.com' },
     { label: 'YouTube', href: data.profile.social.youtube },
+    { label: 'Chess.com', href: data.profile.social.chess },
     { label: 'Resume', href: data.profile.resume },
 ];
 
 const Footer = () => {
     return (
-        <footer className="relative mt-24 bg-ink text-paper overflow-hidden">
+        <footer className="relative bg-ink text-paper overflow-hidden [@media(min-width:768px)_and_(min-height:860px)]:sticky [@media(min-width:768px)_and_(min-height:860px)]:bottom-0 [@media(min-width:768px)_and_(min-height:860px)]:z-0">
             <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-20 md:pt-28 pb-10">
-                <h2 className="font-display text-5xl md:text-7xl leading-[0.95] tracking-tight max-w-3xl">Say hello.</h2>
+                <h2 className="font-display text-5xl md:text-7xl leading-[0.95] tracking-tight max-w-3xl">Say <Squiggle delay={0.3}>hello</Squiggle>.</h2>
                 <p className="mt-5 text-lg text-paper/70 max-w-xl leading-relaxed">Work, Plus100, IterAI, or something you think I should build. Email is the quickest way to reach me.</p>
                 <a href={`mailto:${data.profile.email}`} className="group mt-8 inline-flex items-center gap-3 text-xl md:text-3xl font-medium break-all">
                     <span className="link-underline">{data.profile.email}</span>
-                    <ArrowUpRight className="w-6 h-6 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
+                    <ArrowSwap diagonal className="w-6 h-6" />
                 </a>
 
                 <div className="mt-20 grid gap-10 sm:grid-cols-2 md:grid-cols-4 border-t border-paper/15 pt-10 text-sm">
@@ -61,9 +63,9 @@ const Footer = () => {
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-        <div aria-hidden className="grain pointer-events-none fixed inset-0 z-0" />
+        <div aria-hidden className="grain pointer-events-none fixed inset-0 z-[45]" />
         <Navbar />
-        <main className="relative z-10 flex-grow">{children}</main>
+        <main className="relative z-10 flex-grow bg-paper pb-24 shadow-[0_30px_60px_-20px_rgba(21,23,28,0.35)]">{children}</main>
         <Footer />
         <ChatWidget />
     </div>

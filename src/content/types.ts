@@ -28,6 +28,7 @@ export interface Profile {
         instagram: string;
         newsletter: string;
         calendly?: string;
+        chess?: string;
     };
     personalJourney?: string[];
 }

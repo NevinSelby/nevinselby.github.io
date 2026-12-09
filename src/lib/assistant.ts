@@ -1,6 +1,7 @@
 import { data } from '@/content/data';
 import type { Article } from '@/content/types';
 import { curatedRepos } from '@/content/repos';
+import { ASSISTANT_URL } from './config';
 
 /*
  * The site assistant. It answers only from the site's own content (src/content), so it
@@ -10,7 +11,11 @@ import { curatedRepos } from '@/content/repos';
  */
 
 export type AssistantLink = { label: string; to?: string; href?: string };
-export type Reply = { text: string; bullets?: string[]; links?: AssistantLink[]; suggestions?: string[] };
+export type Reply = {
+    text: string; bullets?: string[]; links?: AssistantLink[]; suggestions?: string[];
+    /** How the reply was found: an easter egg, a matched topic, a site search, or nothing. */
+    source?: 'egg' | 'intent' | 'search' | 'none';
+};
 
 const { profile, experience, projects, education, skills, publications } = data;
 const articles = data.articles || [];
@@ -61,6 +66,56 @@ const contactLinks: AssistantLink[] = [
     { label: 'Contact page', to: '/contact' },
 ];
 
+
+/* Easter eggs: checked before everything else, always answered locally. */
+const plus100Link: AssistantLink = { label: 'Plus100', href: 'https://plus100.onrender.com' };
+const eggs: { test: RegExp; reply: () => Reply }[] = [
+    {
+        test: /\b(messi|ronaldo|cr7|goat debate)\b/,
+        reply: () => ({
+            text: "Plus100 has never officially been asked this, so here's the unofficial model: Messi 54%, Ronaldo 41%, and a 5% chance you're just here to start a fight. (The real model sticks to actual matches.)",
+            links: [plus100Link],
+        }),
+    },
+    {
+        test: /\b(should i|can i|do i|would you) (buy|sell|invest|short)\b|\b(buy|sell|short) (tesla|tsla|nvidia|nvda|apple|aapl|bitcoin|btc|crypto|gamestop|gme)\b|\bstock tips?\b|\bwhat stocks? (should|to)\b/,
+        reply: () => ({
+            text: 'Nevin tested 150+ trading strategies and 148 of them lost to just holding the index. So: ask an index fund. (Not financial advice. Very much not.)',
+            links: [{ label: 'See the 150-strategy experiment', to: '/projects/beating-the-market' }],
+        }),
+    },
+    {
+        test: /\b(single|girlfriend|boyfriend|dating|married|wife|relationship status)\b/,
+        reply: () => ({ text: `He's committed to IterAI. ${postCount} posts and counting.`, links: [{ label: 'Read IterAI', href: profile.social.newsletter }] }),
+    },
+    {
+        test: /\bare you (an? )?(ai|bot|robot|human|real|chatgpt|gpt)\b|\bwho (made|built|created) you\b|\bwhat model\b/,
+        reply: () => ({
+            text: ASSISTANT_URL
+                ? `I'm a small assistant living on Nevin's site. Easy questions I answer myself; harder ones go to Google's Gemini, which only gets to read this site. Either way I'm not Nevin. He's at ${profile.email}.`
+                : `I'm a small assistant living on Nevin's site. No big model here, just a lot of keyword matching against this site. I'm not Nevin; he's at ${profile.email}.`,
+        }),
+    },
+    {
+        test: /\b(tell me a joke|joke|make me laugh|something funny)\b/,
+        reply: () => ({
+            text: "Nevin's trading model made 14.3% a year. Just holding the same 42 stocks would have made 25.4%. He calls it 'a learning experience'.",
+            links: [{ label: 'The full post-mortem', to: '/projects/beating-the-market' }],
+        }),
+    },
+    {
+        test: /\bmeaning of life\b/,
+        reply: () => ({ text: '3 for 3. At least, that is what the Aug 30 Plus100 picks reel says.', links: [plus100Link] }),
+    },
+    {
+        test: /\b(should i|why should i|why) hire\b|\bis (he|nevin) (any )?good$/,
+        reply: () => ({
+            text: `Short answer: yes. Longer answer: ${certifications.length}× Google Cloud certified, ships AI systems at Zion Cloud by day, and builds sports prediction models and trading backtests for fun. Draw your own conclusions.`,
+            links: [{ label: 'Resume', href: profile.resume }, ...contactLinks.slice(0, 1)],
+        }),
+    },
+];
+
 type Intent = { keys: string[]; weight?: number; reply: (q: string) => Reply };
 
 const intents: Intent[] = [
@@ -77,7 +132,7 @@ const intents: Intent[] = [
         keys: ['hi', 'hello', 'hey', 'yo', 'sup', 'good morning', 'good evening'],
         weight: 0.5,
         reply: () => ({
-            text: "Hi! I'm Nevin's site assistant. I can tell you about his work, projects, writing, football predictions, and how to reach him.",
+            text: "Hey! I'm the assistant on Nevin's site. Ask me about his work, Plus100, his war against the stock market, or how to reach him.",
             suggestions: STARTER_QUESTIONS.slice(0, 4),
         }),
     },
@@ -85,7 +140,7 @@ const intents: Intent[] = [
         keys: ['who', 'about', 'introduce', 'background', 'bio', 'summary', 'himself', 'tell me'],
         weight: 0.8,
         reply: () => ({
-            text: `${profile.name} is an AI Engineer at Zion Cloud Solutions in ${profile.location}. He builds apps for problems that annoy him: ML infrastructure at work, football predictions on Plus100, testing trading strategies to see if he can beat the stock market, and the IterAI newsletter.`,
+            text: `${profile.name} is an AI Engineer at Zion Cloud Solutions in ${profile.location}. He builds apps for problems that annoy him: ML infrastructure at work, sports predictions on Plus100, testing trading strategies to see if he can beat the stock market, and the IterAI newsletter.`,
             bullets: [
                 ...education.map(e => `${e.degree}, ${e.school}`),
                 certifications.length ? `${certifications.length}× Google Cloud certified` : '',
@@ -156,10 +211,10 @@ const intents: Intent[] = [
         }),
     },
     {
-        keys: ['plus100', 'plus 100', 'football', 'soccer', 'prediction', 'predictions', 'picks', 'pick', 'betting', 'bookmaker', 'odds', 'parlay', 'fantasy', 'premier league', 'match'],
+        keys: ['plus100', 'plus 100', 'football', 'soccer', 'basketball', 'nba', 'sports', 'sport', 'prediction', 'predictions', 'picks', 'pick', 'betting', 'bookmaker', 'odds', 'parlay', 'fantasy', 'premier league', 'match'],
         weight: 2,
         reply: () => ({
-            text: "Plus100 is Nevin's football predictions and analytics site: match predictions, the model's odds against the bookmakers, parlay checks, and fantasy expected points. He shares the picks as reels on Instagram and X.",
+            text: "Plus100 is Nevin's sports predictions and analytics site. It covers football and basketball so far, with more sports planned: game predictions, the model's odds against the bookmakers, parlay checks, and fantasy expected points. He shares the picks as reels on Instagram and X.",
             bullets: plus100 ? [plus100.approach, ...(plus100.proofPoint ? [`Track record highlight: ${plus100.proofPoint}`] : [])] : undefined,
             links: [
                 { label: 'Open Plus100', href: 'https://plus100.onrender.com' },
@@ -297,8 +352,16 @@ const intents: Intent[] = [
     {
         keys: ['hobby', 'hobbies', 'fun', 'outside work', 'free time', 'interests', 'personal', 'weekend'],
         reply: () => ({
-            text: 'Outside work he posts football picks on Plus100, tests trading strategies to see if he can beat the stock market, writes IterAI, and films travel vlogs for YouTube.',
-            links: [{ label: 'Media', to: '/media' }, { label: 'About', to: '/about' }],
+            text: 'Outside work he posts sports picks on Plus100, tests trading strategies to see if he can beat the stock market, writes IterAI, films travel vlogs for YouTube, and plays chess for fun.',
+            links: [{ label: 'Challenge him on chess.com', href: profile.social.chess }, { label: 'Media', to: '/media' }, { label: 'About', to: '/about' }],
+        }),
+    },
+    {
+        keys: ['chess', 'chess.com', 'nenpassant', 'checkmate', 'blitz', 'play a game', 'challenge him', 'challenge you', 'challenge nevin'],
+        weight: 3,
+        reply: () => ({
+            text: "He plays chess for fun, and he takes challenges. Find him on chess.com as NenPassant (yes, it's a pun on en passant).",
+            links: [{ label: 'Challenge NenPassant on chess.com', href: profile.social.chess }],
         }),
     },
     {
@@ -315,7 +378,7 @@ const intents: Intent[] = [
     {
         keys: ['thanks', 'thank you', 'thx', 'bye', 'cool', 'great', 'awesome'],
         weight: 0.5,
-        reply: () => ({ text: 'Anytime! Anything else you want to know about Nevin?', suggestions: STARTER_QUESTIONS.slice(1, 4) }),
+        reply: () => ({ text: 'Anytime. Anything else? I know a suspicious amount about Nevin.', suggestions: STARTER_QUESTIONS.slice(1, 4) }),
     },
 ];
 
@@ -331,7 +394,10 @@ const searchIndex: { label: string; text: string; link: AssistantLink }[] = [
 
 export function answer(question: string): Reply {
     const q = normalize(question);
-    if (!q) return { text: 'Ask me anything about Nevin.', suggestions: STARTER_QUESTIONS };
+    if (!q) return { text: 'Ask me anything about Nevin.', suggestions: STARTER_QUESTIONS, source: 'none' };
+
+    const egg = eggs.find(e => e.test.test(q));
+    if (egg) return { ...egg.reply(), source: 'egg' };
 
     let best: { intent: Intent; score: number } | null = null;
     for (const intent of intents) {
@@ -339,15 +405,16 @@ export function answer(question: string): Reply {
         const score = hits * (intent.weight ?? 1);
         if (hits && (!best || score > best.score)) best = { intent, score };
     }
-    if (best) return best.intent.reply(q);
+    if (best) return { ...best.intent.reply(q), source: 'intent' };
 
     const qt = tokens(q);
     const found = searchIndex.map(i => ({ i, s: overlap(qt, i.text) })).filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, 3);
-    if (found.length) return { text: "Here's what I found on the site that looks related:", links: found.map(f => f.i.link) };
+    if (found.length) return { text: "Here's what I found on the site that looks related:", links: found.map(f => f.i.link), source: 'search' };
 
     return {
-        text: "I only know what's on this site, and I couldn't find that. Try one of these, or ask Nevin directly:",
+        text: "That one isn't on the site, and I'd rather not make things up. Try one of these, or ask Nevin directly:",
         links: [{ label: `Email ${profile.email}`, href: `mailto:${profile.email}` }],
         suggestions: STARTER_QUESTIONS.slice(0, 4),
+        source: 'none',
     };
 }

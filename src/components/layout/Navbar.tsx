@@ -5,6 +5,7 @@ import { Menu, X, ArrowUpRight } from 'lucide-react';
 import { buttonVariants } from '../ui/Button';
 import { EASE } from '../ui/motion';
 import { SocialLinks } from '../ui/SocialLinks';
+import { setScrollLocked } from '../motion/smoothScroll';
 
 const navLinks = [
     { name: 'About', path: '/about' },
@@ -18,6 +19,7 @@ const navLinks = [
 export const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
+    const [hidden, setHidden] = useState(false);
     const location = useLocation();
     // Close the mobile menu whenever the route changes (link tap, back button).
     const [lastPath, setLastPath] = useState(location.pathname);
@@ -29,7 +31,18 @@ export const Navbar = () => {
     const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
 
     useEffect(() => {
-        const onScroll = () => setScrolled(window.scrollY > 12);
+        // Out of the way while you scroll down through the story, back as soon as you scroll up.
+        let last = window.scrollY;
+        const onScroll = () => {
+            const y = window.scrollY;
+            setScrolled(y > 12);
+            if (Math.abs(y - last) > 6) {
+                const hide = y > last && y > 120;
+                setHidden(hide);
+                document.documentElement.classList.toggle('nav-hidden', hide);
+                last = y;
+            }
+        };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
@@ -37,12 +50,13 @@ export const Navbar = () => {
 
     useEffect(() => {
         document.body.style.overflow = isOpen ? 'hidden' : '';
+        setScrollLocked(isOpen);
     }, [isOpen]);
 
     return (
         <>
             <motion.div aria-hidden className="fixed top-0 left-0 right-0 h-[2px] bg-primary origin-left z-[60]" style={{ scaleX: progress }} />
-            <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ease-out ${isOpen ? 'bg-paper border-b border-transparent' : scrolled ? 'bg-paper/80 backdrop-blur-md border-b border-line' : 'border-b border-transparent'}`}>
+            <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ease-out ${hidden && !isOpen ? '-translate-y-full' : 'translate-y-0'} ${isOpen ? 'bg-paper border-b border-transparent' : scrolled ? 'bg-paper/80 backdrop-blur-md border-b border-line' : 'border-b border-transparent'}`}>
                 <div className="mx-auto max-w-6xl px-5 sm:px-8 h-16 md:h-[72px] flex items-center justify-between">
                     <Link to="/" className="flex items-center gap-3 group relative z-[55]" aria-label="Nevin Selby, home">
                         <img src="nevin.jpg" alt="" className="w-9 h-9 rounded-full object-cover ring-1 ring-line transition-transform duration-500 ease-out group-hover:rotate-[-8deg] group-hover:scale-105" />

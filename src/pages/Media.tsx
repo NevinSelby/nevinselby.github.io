@@ -4,23 +4,25 @@ import { SEO } from '@/components/layout/SEO';
 import { buttonVariants } from '@/components/ui/Button';
 import { Container, PageHeader, Reveal } from '@/components/ui/Section';
 import { XIcon } from '@/components/ui/SocialLinks';
+import { ChessKnight } from 'lucide-react';
 
 const Media = () => {
     const { videos = [], profile } = data;
     const [lead, ...rest] = videos;
     const channels = [
-        { Icon: Instagram, name: 'Instagram', handle: '@nevinselby', about: 'Plus100 football reels and the apps I build', href: profile.social.instagram },
-        { Icon: XIcon, name: 'X', handle: '@nevin_selby', about: 'Football predictions, market experiments and IterAI', href: profile.social.x },
+        { Icon: Instagram, name: 'Instagram', handle: '@nevinselby', about: 'Plus100 sports picks and the apps I build', href: profile.social.instagram },
+        { Icon: XIcon, name: 'X', handle: '@nevin_selby', about: 'Sports predictions, market experiments and IterAI', href: profile.social.x },
         { Icon: Youtube, name: 'YouTube', handle: '@NevinSelby', about: 'Travel and life vlogs', href: profile.social.youtube },
+        { Icon: ChessKnight, name: 'Chess.com', handle: 'NenPassant', about: 'Chess for fun. Challenges welcome', href: profile.social.chess },
     ];
 
     return (
         <>
-            <SEO title="Media" description="Nevin Selby on YouTube, Instagram and X: travel vlogs, Plus100 football picks and stock market experiments." path="#/media" />
+            <SEO title="Media" description="Nevin Selby on YouTube, Instagram and X: travel vlogs, Plus100 sports picks and stock market experiments." path="#/media" />
             <PageHeader label="Media" title="Videos and posts"
-                intro="Football picks, market experiments, and travel vlogs." />
+                intro="Sports picks, market experiments, travel vlogs, and the occasional chess game." />
             <Container>
-                <div className="grid md:grid-cols-3 gap-4 mb-20">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-20">
                     {channels.map((c, i) => (
                         <Reveal key={c.name} delay={i * 0.06}>
                             <a href={c.href} target="_blank" rel="noreferrer" className="group flex flex-col h-full rounded-xl border border-line bg-white/70 p-6 hover:border-ink/30 hover:-translate-y-1 transition-all duration-300">

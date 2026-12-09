@@ -17,11 +17,11 @@ export default {
         accent: "#2457F5",
       },
       fontFamily: {
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['Geist', 'system-ui', 'sans-serif'],
-        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
+        display: ['Zodiak', 'Georgia', 'serif'],
+        sans: ['Switzer', 'system-ui', 'sans-serif'],
+        mono: ['"Martian Mono"', 'ui-monospace', 'monospace'],
       },
-      letterSpacing: { label: "0.14em" },
+      letterSpacing: { label: "0.06em" },
       transitionTimingFunction: { out: "cubic-bezier(0.22, 1, 0.36, 1)" },
       keyframes: {
         blink: { "0%, 100%": { opacity: "1" }, "50%": { opacity: "0" } },

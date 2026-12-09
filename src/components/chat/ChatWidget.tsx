@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, ArrowUpRight, MessageCircle, X } from 'lucide-react';
-import { answer, STARTER_QUESTIONS, type Reply } from '@/lib/assistant';
+import { STARTER_QUESTIONS, type Reply } from '@/lib/assistant';
+import { respond, type Turn } from '@/lib/chat';
+import { ASSISTANT_URL } from '@/lib/config';
 import { EASE } from '../ui/motion';
 import { OPEN_ASSISTANT } from '@/lib/events';
 
-type Message = { id: number; from: 'user' | 'bot'; text: string; reply?: Reply };
+type Message = { id: number; from: 'user' | 'bot'; text: string; reply?: Reply; streaming?: boolean };
 
 
 let nextId = 1;
@@ -23,17 +25,31 @@ export const ChatWidget = () => {
     const listRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const ask = (question: string) => {
+    const messagesRef = useRef(messages);
+    messagesRef.current = messages;
+    const busy = useRef(false);
+
+    const ask = async (question: string) => {
         const q = question.trim();
-        if (!q || typing) return;
+        if (!q || busy.current) return;
+        busy.current = true;
+        const history: Turn[] = messagesRef.current.filter(m => m.id !== 0).map(m => ({
+            role: m.from === 'user' ? 'user' : 'model',
+            text: m.from === 'user' ? m.text : m.reply?.text ?? '',
+        }));
+        const id = nextId++;
+        const put = (msg: Message) => setMessages(list => list.some(m => m.id === id) ? list.map(m => m.id === id ? msg : m) : [...list, msg]);
+
         setMessages(m => [...m, { id: nextId++, from: 'user', text: q }]);
         setInput('');
         setTyping(true);
-        // A short pause so the reply reads as a reply, not an instant swap.
-        setTimeout(() => {
-            setMessages(m => [...m, { id: nextId++, from: 'bot', text: '', reply: answer(q) }]);
+        const reply = await respond(q, history, text => {
             setTyping(false);
-        }, 450 + Math.random() * 300);
+            put({ id, from: 'bot', text: '', reply: { text }, streaming: true });
+        });
+        setTyping(false);
+        put({ id, from: 'bot', text: '', reply });
+        busy.current = false;
     };
 
     useEffect(() => {
@@ -90,19 +106,19 @@ export const ChatWidget = () => {
                             <img src="nevin.jpg" alt="" className="w-9 h-9 rounded-full object-cover" />
                             <div className="flex-1 min-w-0">
                                 <p className="font-medium text-ink leading-tight">Ask about Nevin</p>
-                                <p className="text-xs text-muted">Answers come from this site</p>
+                                <p className="text-xs text-muted">{ASSISTANT_URL ? 'Gemini, reading only this site. Can be wrong.' : 'Answers come from this site'}</p>
                             </div>
                             <button onClick={() => setOpen(false)} className="p-2 -mr-2 text-muted hover:text-ink" aria-label="Close assistant"><X className="w-5 h-5" /></button>
                         </div>
 
-                        <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-5 space-y-4" aria-live="polite">
+                        <div ref={listRef} data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 space-y-4" aria-live="polite">
                             {messages.map(m => m.from === 'user' ? (
                                 <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
                                     <p className="max-w-[85%] rounded-2xl rounded-br-md bg-ink text-paper px-4 py-2.5 text-[15px]">{m.text}</p>
                                 </motion.div>
                             ) : (
                                 <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="max-w-[92%]">
-                                    <BotReply reply={m.reply!} onAsk={ask} onNavigate={() => setOpen(false)} />
+                                    <BotReply reply={m.reply!} streaming={m.streaming} onAsk={ask} onNavigate={() => setOpen(false)} />
                                 </motion.div>
                             ))}
                             {typing && (
@@ -138,10 +154,33 @@ export const ChatWidget = () => {
     );
 };
 
-const BotReply = ({ reply, onAsk, onNavigate }: { reply: Reply; onAsk: (q: string) => void; onNavigate: () => void }) => (
+/** Turns URLs and email addresses in model text into links. */
+const linkify = (text: string) =>
+    text.split(/(https?:\/\/[^\s)]+|[\w.+-]+@[\w-]+\.[\w.]+)/g).map((part, i) => {
+        if (i % 2 === 0) return part;
+        const url = part.replace(/[.,;:]+$/, '');
+        const tail = part.slice(url.length);
+        const href = url.includes('@') && !url.startsWith('http') ? `mailto:${url}` : url;
+        return <span key={i}><a href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2 break-all">{url.replace(/^https?:\/\//, '')}</a>{tail}</span>;
+    });
+
+/** Paragraphs, with lines starting "- " shown as bullets. */
+const RichText = ({ text, streaming }: { text: string; streaming?: boolean }) => {
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    return (
+        <div className="space-y-1.5">
+            {lines.map((l, i) => l.startsWith('- ') ? (
+                <p key={i} className="flex gap-2"><span className="mt-2.5 w-1 h-1 rounded-full bg-primary shrink-0" /><span>{linkify(l.slice(2))}</span></p>
+            ) : <p key={i}>{linkify(l)}</p>)}
+            {streaming && <span className="inline-block w-1.5 h-4 -mb-0.5 bg-ink/60 animate-pulse" aria-hidden />}
+        </div>
+    );
+};
+
+const BotReply = ({ reply, streaming, onAsk, onNavigate }: { reply: Reply; streaming?: boolean; onAsk: (q: string) => void; onNavigate: () => void }) => (
     <div className="space-y-2.5">
         <div className="rounded-2xl rounded-bl-md bg-white border border-line px-4 py-3 text-[15px] leading-relaxed text-ink-2">
-            <p>{reply.text}</p>
+            <RichText text={reply.text} streaming={streaming} />
             {reply.bullets && reply.bullets.length > 0 && (
                 <ul className="mt-2 space-y-1.5">
                     {reply.bullets.map((b, i) => (
@@ -166,7 +205,7 @@ const BotReply = ({ reply, onAsk, onNavigate }: { reply: Reply; onAsk: (q: strin
                 })}
             </div>
         )}
-        {reply.suggestions && (
+        {!streaming && reply.suggestions && (
             <div className="flex flex-wrap gap-1.5 pt-1">
                 {reply.suggestions.map(s => (
                     <button key={s} onClick={() => onAsk(s)} className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink-2 hover:border-ink/40 hover:text-ink transition-colors">
