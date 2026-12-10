@@ -27,7 +27,7 @@ const Contact = () => {
 
     const channels = [
         { Icon: Linkedin, label: 'LinkedIn', sub: 'For work and hiring', href: profile.linkedin },
-        { Icon: XIcon, label: 'X · @nevin_selby', sub: 'Quick questions in DMs', href: profile.social.x },
+        { Icon: XIcon, label: 'X · @nevinselby', sub: 'Quick questions in DMs', href: profile.social.x },
         ...(profile.social.calendly ? [{ Icon: Calendar, label: 'Book 30 minutes', sub: 'Calendly', href: profile.social.calendly }] : []),
     ];
 

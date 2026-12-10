@@ -34,10 +34,10 @@ const staticData = {
         linkedin: "https://linkedin.com/in/nevinselby",
         github: "https://github.com/nevinselby",
         newsletterTagline: "AI Infrastructure, Reliability, and the Future of Intelligent Systems",
-        marketThread: "https://x.com/nevin_selby/status/2130153723691204847",
+        marketThread: "https://x.com/nevinselby/status/2130153723691204847",
         resume: "https://drive.google.com/file/d/1_qjyKLFq1ikr0IbLCwDZBr5Z0boTD7e1/view",
         social: {
-            x: "https://x.com/nevin_selby",
+            x: "https://x.com/nevinselby",
             youtube: "https://youtube.com/@NevinSelby",
             instagram: "https://instagram.com/nevinselby",
             newsletter: "https://iterai.beehiiv.com/",
@@ -165,7 +165,7 @@ const staticData = {
             liveLabel: "Read the X thread",
             links: {
                 github: "",
-                live: "https://x.com/nevin_selby/status/2130153723691204847"
+                live: "https://x.com/nevinselby/status/2130153723691204847"
             }
         },
         {

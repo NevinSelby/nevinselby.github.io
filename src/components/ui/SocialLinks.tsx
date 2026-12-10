@@ -13,7 +13,7 @@ const { profile } = data;
 const socialLinks = [
     { label: 'LinkedIn', href: profile.linkedin, Icon: Linkedin },
     { label: 'GitHub', href: profile.github, Icon: Github },
-    { label: 'X (@nevin_selby)', href: profile.social.x, Icon: XIcon },
+    { label: 'X (@nevinselby)', href: profile.social.x, Icon: XIcon },
     { label: 'Instagram (@nevinselby)', href: profile.social.instagram, Icon: Instagram },
 ];
 

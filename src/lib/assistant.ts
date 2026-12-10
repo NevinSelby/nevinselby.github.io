@@ -62,7 +62,7 @@ const rankArticles = (q: string, pool: Article[], n = 3) => {
 const contactLinks: AssistantLink[] = [
     { label: `Email ${profile.email}`, href: `mailto:${profile.email}` },
     { label: 'LinkedIn', href: profile.linkedin },
-    { label: 'X @nevin_selby', href: profile.social.x },
+    { label: 'X @nevinselby', href: profile.social.x },
     { label: 'Contact page', to: '/contact' },
 ];
 
@@ -332,7 +332,7 @@ const intents: Intent[] = [
         reply: () => ({
             text: 'You can find him here:',
             links: [
-                { label: 'X @nevin_selby', href: profile.social.x },
+                { label: 'X @nevinselby', href: profile.social.x },
                 { label: 'Instagram @nevinselby', href: profile.social.instagram },
                 { label: 'LinkedIn', href: profile.linkedin },
                 { label: 'GitHub', href: profile.github },

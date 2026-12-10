@@ -11,7 +11,7 @@ const Media = () => {
     const [lead, ...rest] = videos;
     const channels = [
         { Icon: Instagram, name: 'Instagram', handle: '@nevinselby', about: 'Plus100 sports picks and the apps I build', href: profile.social.instagram },
-        { Icon: XIcon, name: 'X', handle: '@nevin_selby', about: 'Sports predictions, market experiments and IterAI', href: profile.social.x },
+        { Icon: XIcon, name: 'X', handle: '@nevinselby', about: 'Sports predictions, market experiments and IterAI', href: profile.social.x },
         { Icon: Youtube, name: 'YouTube', handle: '@NevinSelby', about: 'Travel and life vlogs', href: profile.social.youtube },
         { Icon: ChessKnight, name: 'Chess.com', handle: 'NenPassant', about: 'Chess for fun. Challenges welcome', href: profile.social.chess },
     ];
